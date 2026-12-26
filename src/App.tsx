@@ -13,16 +13,41 @@ import type {
   SavedRunRecord,
   SimulationConfig,
 } from './engine/types.ts';
+import { AiTutorialGuide } from './components/AiTutorialGuide.tsx';
 import { ConfigPanel } from './components/ConfigPanel.tsx';
 import { EventLog } from './components/EventLog.tsx';
-import { Header, type WorkspaceTab } from './components/Header.tsx';
+import { Header, type UiMode, type WorkspaceTab } from './components/Header.tsx';
 import { HeaderInspector } from './components/HeaderInspector.tsx';
+import { LivePacketTransit } from './components/LivePacketTransit.tsx';
 import { MetricsComparison } from './components/MetricsComparison.tsx';
 import { PacketLadder } from './components/PacketLadder.tsx';
 import { PlaybackControls } from './components/PlaybackControls.tsx';
 import { SegmentationView } from './components/SegmentationView.tsx';
 import { TelemetryStrip } from './components/TelemetryStrip.tsx';
+import {
+  buildStateSnapshot,
+  type ConfigureSimArgs,
+  type CopilotToolHandlers,
+} from './lib/gemini.ts';
 import { deleteSavedRun, loadSavedRuns, saveSimulationRun } from './lib/storage.ts';
+
+const UI_MODE_STORAGE_KEY = 'netproto_ui_mode';
+
+function resolveInitialUiMode(): UiMode {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const param = params.get('ui');
+    if (param === 'nextgen') return 'nextgen';
+    if (param === 'legacy') return 'legacy';
+
+    const stored = localStorage.getItem(UI_MODE_STORAGE_KEY);
+    if (stored === 'nextgen' || stored === 'legacy') return stored;
+  } catch {
+    // ignore URL/localStorage access errors
+  }
+  // Strictly default to Legacy Mode so submitted UI is always shown on first visit
+  return 'legacy';
+}
 
 function findEventIndexAtTime(events: PacketEvent[], timeMs: number): number {
   let idx = -1;
@@ -34,6 +59,9 @@ function findEventIndexAtTime(events: PacketEvent[], timeMs: number): number {
 }
 
 export default function App() {
+  const [uiMode, setUiMode] = useState<UiMode>(resolveInitialUiMode);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+
   const [config, setConfig] = useState<SimulationConfig>(DEFAULT_CONFIG);
   const [activePreset, setActivePreset] = useState<PresetId | null>('NORMAL');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('SIMULATOR');
@@ -44,6 +72,9 @@ export default function App() {
   const [speed, setSpeed] = useState(1);
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
   const [selectedFlightId, setSelectedFlightId] = useState<string | null>(null);
+
+  // Supports AI / Guided Tour calling configure_simulation + control_playback("play") back-to-back
+  const pendingAutoPlayRef = useRef<'none' | 'play' | 'reset'>('none');
 
   const errors = useMemo(() => validateConfig(config), [config]);
 
@@ -65,13 +96,23 @@ export default function App() {
     loadSavedRuns().then(setSavedRuns);
   }, []);
 
-  // Jump cleanly to end-of-trace when switching protocols or scenarios? Start at full preview so users see an immediate live diagram, or 0 for stepping.
-  // Showing the complete trace immediately on config change gives instant visual feedback during live classroom demos.
+  // Reset timeline on config/protocol change (honoring pending AI/Tour playback trigger)
   useEffect(() => {
-    setIsPlaying(false);
-    setCurrentTimeMs(result.metrics.completionTimeMs);
+    const pending = pendingAutoPlayRef.current;
+    pendingAutoPlayRef.current = 'none';
     setSelectedFlightId(null);
     setSaveState('idle');
+
+    if (pending === 'play') {
+      setCurrentTimeMs(0);
+      setIsPlaying(true);
+    } else if (pending === 'reset') {
+      setIsPlaying(false);
+      setCurrentTimeMs(0);
+    } else {
+      setIsPlaying(false);
+      setCurrentTimeMs(result.metrics.completionTimeMs);
+    }
   }, [result.id, result.metrics.completionTimeMs]);
 
   // Animation loop
@@ -107,10 +148,38 @@ export default function App() {
   );
   const currentSnapshot = result.snapshots[currentEventIndex] ?? null;
 
+  // Keep fresh refs for async Gemini function calling
+  const latestConfigRef = useRef(effectiveConfig);
+  const latestResultRef = useRef(result);
+  const latestSnapshotRef = useRef(currentSnapshot);
+  const latestTimeRef = useRef(currentTimeMs);
+  const latestEventIdxRef = useRef(currentEventIndex);
+
+  latestConfigRef.current = effectiveConfig;
+  latestResultRef.current = result;
+  latestSnapshotRef.current = currentSnapshot;
+  latestTimeRef.current = currentTimeMs;
+  latestEventIdxRef.current = currentEventIndex;
+
   const selectedFlight: FlightPacket | null = useMemo(() => {
     if (!selectedFlightId) return null;
     return result.flights.find((f) => f.id === selectedFlightId) ?? null;
   }, [result.flights, selectedFlightId]);
+
+  const handleToggleUiMode = useCallback(() => {
+    setUiMode((prev) => {
+      const next: UiMode = prev === 'legacy' ? 'nextgen' : 'legacy';
+      try {
+        localStorage.setItem(UI_MODE_STORAGE_KEY, next);
+      } catch {
+        // ignore storage errors
+      }
+      if (next === 'legacy') {
+        setAiDrawerOpen(false);
+      }
+      return next;
+    });
+  }, []);
 
   const handleConfigChange = useCallback((patch: Partial<SimulationConfig>) => {
     setConfig((prev) => ({ ...prev, ...patch }));
@@ -140,6 +209,12 @@ export default function App() {
       setIsPlaying(true);
     }
   }, [isPlaying, currentTimeMs, totalTimeMs]);
+
+  const handlePlayFromStart = useCallback(() => {
+    setActiveTab('SIMULATOR');
+    setCurrentTimeMs(0);
+    setIsPlaying(true);
+  }, []);
 
   const handleStepForward = useCallback(() => {
     setIsPlaying(false);
@@ -201,8 +276,118 @@ export default function App() {
     setActiveTab('SIMULATOR');
   }, []);
 
+  // Gemini AI Copilot tool handlers
+  const copilotHandlers: CopilotToolHandlers = useMemo(
+    () => ({
+      configureSimulation: (args: ConfigureSimArgs) => {
+        const patch: Partial<SimulationConfig> = {};
+        const notes: string[] = [];
+
+        if (args.preset && CHANNEL_PRESETS[args.preset]) {
+          Object.assign(patch, CHANNEL_PRESETS[args.preset].patch);
+          setActivePreset(args.preset);
+          notes.push(`Preset=${args.preset}`);
+        } else if (
+          args.packetLossRate !== undefined ||
+          args.ackLossRate !== undefined ||
+          args.corruptionRate !== undefined ||
+          args.receiverBufferCapacity !== undefined
+        ) {
+          setActivePreset(null);
+        }
+
+        if (args.protocol) {
+          patch.protocol = args.protocol;
+          notes.push(`Protocol=${args.protocol}`);
+        }
+        if (typeof args.packetLossRate === 'number') {
+          patch.packetLossRate = Math.max(0, Math.min(50, args.packetLossRate));
+          notes.push(`Loss=${patch.packetLossRate}%`);
+        }
+        if (typeof args.ackLossRate === 'number') {
+          patch.ackLossRate = Math.max(0, Math.min(50, args.ackLossRate));
+          notes.push(`ACKLoss=${patch.ackLossRate}%`);
+        }
+        if (typeof args.corruptionRate === 'number') {
+          patch.corruptionRate = Math.max(0, Math.min(50, args.corruptionRate));
+          notes.push(`Corrupt=${patch.corruptionRate}%`);
+        }
+        if (typeof args.propagationDelayMs === 'number') {
+          patch.propagationDelayMs = Math.max(5, Math.min(500, args.propagationDelayMs));
+          notes.push(`Delay=${patch.propagationDelayMs}ms`);
+        }
+        if (typeof args.windowSize === 'number') {
+          patch.windowSize = Math.max(1, Math.min(16, Math.round(args.windowSize)));
+          notes.push(`W=${patch.windowSize}`);
+        }
+        if (typeof args.receiverBufferCapacity === 'number') {
+          patch.receiverBufferCapacity = Math.max(1, Math.min(32, Math.round(args.receiverBufferCapacity)));
+          notes.push(`Buf=${patch.receiverBufferCapacity}`);
+        }
+        if (typeof args.multiSocketDemo === 'boolean') {
+          patch.multiSocketDemo = args.multiSocketDemo;
+          notes.push(`MultiSocket=${args.multiSocketDemo ? 'ON' : 'OFF'}`);
+        }
+        if (typeof args.randomSeed === 'number') {
+          patch.randomSeed = Math.max(1, Math.round(args.randomSeed));
+          notes.push(`seed=${patch.randomSeed}`);
+        }
+
+        setActiveTab('SIMULATOR');
+        setConfig((prev) => ({ ...prev, ...patch }));
+        return notes.length > 0 ? notes.join(', ') : 'Config applied';
+      },
+      controlPlayback: (action) => {
+        if (action === 'play') {
+          pendingAutoPlayRef.current = 'play';
+          setActiveTab('SIMULATOR');
+          setCurrentTimeMs(0);
+          setIsPlaying(true);
+          return 'Playback: PLAY from 0ms';
+        }
+        if (action === 'pause') {
+          pendingAutoPlayRef.current = 'none';
+          setIsPlaying(false);
+          return 'Playback: PAUSE';
+        }
+        if (action === 'reset') {
+          pendingAutoPlayRef.current = 'reset';
+          setIsPlaying(false);
+          setCurrentTimeMs(0);
+          return 'Playback: RESET to 0ms';
+        }
+        // step_forward
+        setIsPlaying(false);
+        const r = latestResultRef.current;
+        const nextIdx = Math.min(r.events.length - 1, latestEventIdxRef.current + 1);
+        const evt = r.events[nextIdx];
+        if (evt) {
+          setCurrentTimeMs(evt.simTimeMs);
+          if (evt.flightId) setSelectedFlightId(evt.flightId);
+        }
+        return `Playback: STEP -> evt #${nextIdx + 1}`;
+      },
+      inspectCurrentState: () =>
+        buildStateSnapshot(
+          latestConfigRef.current,
+          latestResultRef.current,
+          latestSnapshotRef.current,
+          latestTimeRef.current
+        ),
+    }),
+    []
+  );
+
+  const isNextGen = uiMode === 'nextgen';
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div
+      className={
+        isNextGen
+          ? 'nextgen-lab min-h-screen flex flex-col text-slate-900'
+          : 'min-h-screen flex flex-col bg-slate-50 text-slate-900'
+      }
+    >
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -211,6 +396,9 @@ export default function App() {
         eventCount={result.events.length}
         savedCount={savedRuns.length}
         deliveryStatus={result.metrics.deliveryStatus}
+        uiMode={uiMode}
+        onToggleUiMode={handleToggleUiMode}
+        onOpenAiGuide={isNextGen ? () => setAiDrawerOpen(true) : undefined}
       />
 
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
@@ -249,6 +437,20 @@ export default function App() {
                 }}
                 onSaveRun={handleSaveRun}
               />
+
+              {/* Next-Gen Mode: Real-Time End-to-End Packet Transit Canvas */}
+              {isNextGen && (
+                <LivePacketTransit
+                  result={result}
+                  currentTimeMs={currentTimeMs}
+                  totalTimeMs={totalTimeMs}
+                  snapshot={currentSnapshot}
+                  isPlaying={isPlaying}
+                  selectedFlightId={selectedFlightId}
+                  onSelectFlight={(f) => setSelectedFlightId(f.id)}
+                  onPlayFromStart={handlePlayFromStart}
+                />
+              )}
 
               <TelemetryStrip
                 protocol={result.config.protocol}
@@ -300,6 +502,16 @@ export default function App() {
           {activeTab === 'SEGMENTATION' && <SegmentationView result={result} />}
         </main>
       </div>
+
+      {/* Gemini AI Tutorial Guide (Next-Gen Mode only) */}
+      {isNextGen && (
+        <AiTutorialGuide
+          isOpen={aiDrawerOpen}
+          onClose={() => setAiDrawerOpen(false)}
+          onOpen={() => setAiDrawerOpen(true)}
+          handlers={copilotHandlers}
+        />
+      )}
     </div>
   );
 }

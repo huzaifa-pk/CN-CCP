@@ -6,11 +6,13 @@ import {
   Layers,
   ListFilter,
   Network,
+  Sparkles,
 } from 'lucide-react';
 import { PROTOCOL_META, type ProtocolId } from '../engine/types.ts';
 import { isNeonConfigured } from '../lib/neon.ts';
 
 export type WorkspaceTab = 'SIMULATOR' | 'EVENTS' | 'METRICS' | 'SEGMENTATION';
+export type UiMode = 'legacy' | 'nextgen';
 
 interface HeaderProps {
   activeTab: WorkspaceTab;
@@ -20,6 +22,9 @@ interface HeaderProps {
   eventCount: number;
   savedCount: number;
   deliveryStatus: string;
+  uiMode: UiMode;
+  onToggleUiMode: () => void;
+  onOpenAiGuide?: () => void;
 }
 
 const TABS: { id: WorkspaceTab; label: string; icon: typeof Activity }[] = [
@@ -37,8 +42,12 @@ export function Header({
   eventCount,
   savedCount,
   deliveryStatus,
+  uiMode,
+  onToggleUiMode,
+  onOpenAiGuide,
 }: HeaderProps) {
   const meta = PROTOCOL_META[protocol];
+  const isNextGen = uiMode === 'nextgen';
 
   const statusClasses =
     deliveryStatus === 'DELIVERED'
@@ -51,7 +60,13 @@ export function Header({
     <header className="bg-slate-900 text-white border-b border-slate-800 shadow-sm sticky top-0 z-30">
       <div className="px-4 lg:px-6 h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-md bg-blue-600 flex items-center justify-center shrink-0 shadow-inner">
+          <div
+            className={`w-8 h-8 rounded-md flex items-center justify-center shrink-0 shadow-inner transition-all duration-300 ${
+              isNextGen
+                ? 'bg-gradient-to-br from-sky-500 to-indigo-600 rounded-lg shadow-[0_0_16px_rgba(56,189,248,0.4)]'
+                : 'bg-blue-600'
+            }`}
+          >
             <Network className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
@@ -68,6 +83,38 @@ export function Header({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {/* Discreet Legacy / Next-Gen UI Mode Switcher */}
+          <button
+            type="button"
+            onClick={onToggleUiMode}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium transition-all duration-200 cursor-pointer ${
+              isNextGen
+                ? 'border-sky-400/40 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30 shadow-[0_0_12px_rgba(56,189,248,0.2)]'
+                : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:border-slate-500'
+            }`}
+            title={
+              isNextGen
+                ? 'Switch back to Classic submitted UI (Legacy Mode)'
+                : 'Try Next-Gen Lab UI with Live Packet Transit & AI Tutorial Guide'
+            }
+          >
+            <Sparkles className={`w-3 h-3 ${isNextGen ? 'text-sky-300' : 'text-slate-400'}`} />
+            <span>{isNextGen ? 'UI: Next-Gen Lab' : 'UI: Classic'}</span>
+          </button>
+
+          {/* AI Tutorial Guide button (shown only in Next-Gen Mode) */}
+          {isNextGen && onOpenAiGuide && (
+            <button
+              type="button"
+              onClick={onOpenAiGuide}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-indigo-400/40 bg-indigo-500/25 text-indigo-100 hover:bg-indigo-500/35 text-[11px] font-semibold transition-all cursor-pointer"
+              title="Open Gemini AI Tutorial Guide"
+            >
+              <Sparkles className="w-3 h-3 text-cyan-300" />
+              <span>AI Guide</span>
+            </button>
+          )}
+
           <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-700 bg-slate-800/80 text-[11px] font-mono text-slate-200">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
             {meta.shortName}
@@ -117,7 +164,7 @@ export function Header({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${active ? 'text-blue-400' : 'text-slate-500'}`} />
+              <Icon className={`w-3.5 h-3.5 ${active ? (isNextGen ? 'text-sky-400' : 'text-blue-400') : 'text-slate-500'}`} />
               <span>{tab.label}</span>
               {tab.id === 'EVENTS' && (
                 <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-slate-800 text-[10px] font-mono text-slate-300">
@@ -130,7 +177,11 @@ export function Header({
                 </span>
               )}
               {active && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-500 rounded-t" />
+                <span
+                  className={`absolute bottom-0 left-0 right-0 h-0.5 rounded-t ${
+                    isNextGen ? 'bg-gradient-to-r from-sky-400 to-indigo-400' : 'bg-blue-500'
+                  }`}
+                />
               )}
             </button>
           );
