@@ -1,10 +1,62 @@
 import type { PresetId, ProtocolId, SimulationConfig, SimulationResult, TimelineSnapshot } from '../engine/types.ts';
 
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
-const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const GEMINI_PROXY_URL = '/api/gemini';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
-export const isGeminiConfigured = Boolean(GEMINI_API_KEY && GEMINI_API_KEY.trim().length > 8);
+export interface GeminiAvailability {
+  online: boolean;
+  model: string;
+  reason?: string;
+}
+
+/**
+ * Checks whether the server-side /api/gemini proxy has GEMINI_API_KEY configured.
+ * Never touches any client-side API key or calls Google directly.
+ */
+export async function checkGeminiAvailability(): Promise<GeminiAvailability> {
+  try {
+    const resp = await fetch(GEMINI_PROXY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'status' }),
+    });
+
+    if (resp.status === 404) {
+      return {
+        online: false,
+        model: DEFAULT_GEMINI_MODEL,
+        reason: 'Local /api/gemini endpoint unavailable (run `vercel dev` locally) — using offline Guided Tour.',
+      };
+    }
+
+    if (!resp.ok) {
+      return {
+        online: false,
+        model: DEFAULT_GEMINI_MODEL,
+        reason: `AI proxy returned HTTP ${resp.status} — using offline Guided Tour.`,
+      };
+    }
+
+    const json = (await resp.json()) as { configured?: boolean; model?: string };
+    const model = typeof json.model === 'string' && json.model ? json.model : DEFAULT_GEMINI_MODEL;
+
+    if (json.configured === true) {
+      return { online: true, model };
+    }
+
+    return {
+      online: false,
+      model,
+      reason: 'Server GEMINI_API_KEY is not configured — using offline Guided Tour.',
+    };
+  } catch {
+    return {
+      online: false,
+      model: DEFAULT_GEMINI_MODEL,
+      reason: 'AI service unreachable — using offline Guided Tour.',
+    };
+  }
+}
 
 export interface CopilotActionLog {
   name: string;
@@ -309,10 +361,6 @@ export async function runGeminiCopilotTurn(
   mode: 'gemini' | 'offline';
   fallbackReason?: string;
 }> {
-  if (!isGeminiConfigured) {
-    return runOfflineCopilot(userText, handlers, 'VITE_GEMINI_API_KEY not configured — using offline guided copilot.');
-  }
-
   const contents: GeminiContent[] = history.slice(-6).map((m) => ({
     role: m.role === 'user' ? 'user' : 'model',
     parts: [{ text: m.content }],
@@ -323,7 +371,7 @@ export async function runGeminiCopilotTurn(
 
   try {
     for (let round = 0; round < 4; round++) {
-      const resp = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(GEMINI_API_KEY!.trim())}`, {
+      const resp = await fetch(GEMINI_PROXY_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -337,9 +385,26 @@ export async function runGeminiCopilotTurn(
         }),
       });
 
+      if (resp.status === 404) {
+        return runOfflineCopilot(
+          userText,
+          handlers,
+          'Local /api/gemini endpoint unavailable (run `vercel dev` locally) — using offline Guided Tour.'
+        );
+      }
+
+      if (resp.status === 503) {
+        return runOfflineCopilot(
+          userText,
+          handlers,
+          'Server GEMINI_API_KEY is not configured — using offline Guided Tour.'
+        );
+      }
+
       if (!resp.ok) {
-        const errText = await resp.text().catch(() => '');
-        throw new Error(`HTTP ${resp.status}${errText ? `: ${errText.slice(0, 140)}` : ''}`);
+        const errJson = (await resp.json().catch(() => null)) as { error?: string } | null;
+        const msg = errJson?.error ? `HTTP ${resp.status}: ${errJson.error}` : `HTTP ${resp.status}`;
+        throw new Error(msg);
       }
 
       const json = (await resp.json()) as {

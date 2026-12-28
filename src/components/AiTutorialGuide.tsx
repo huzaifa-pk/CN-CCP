@@ -11,8 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import {
+  checkGeminiAvailability,
   GUIDED_LESSONS,
-  isGeminiConfigured,
   runGeminiCopilotTurn,
   type CopilotMessage,
   type CopilotToolHandlers,
@@ -60,23 +60,59 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
   const [lessonIdx, setLessonIdx] = useState(0);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [runtimeMode, setRuntimeMode] = useState<'gemini' | 'offline'>(
-    isGeminiConfigured ? 'gemini' : 'offline'
-  );
+  const [runtimeMode, setRuntimeMode] = useState<'checking' | 'gemini' | 'offline'>('checking');
+  const [modelName, setModelName] = useState('Gemini 3.5 Flash-Lite');
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [messages, setMessages] = useState<CopilotMessage[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      mode: isGeminiConfigured ? 'gemini' : 'offline',
+      mode: 'offline',
       timestamp: 'Now',
-      content: isGeminiConfigured
-        ? 'I am your **Gemini 3.5 Flash-Lite AI Tutorial Guide**. Ask me any Transport Layer question or pick a lesson below — I can configure scenarios, press Play, and explain live `cwnd`/`rwnd`/checksum telemetry directly!'
-        : 'Running in **Interactive Guided Tour (Offline)** mode (add `VITE_GEMINI_API_KEY` in `.env` for live Gemini 3.5 Flash-Lite reasoning). Every lesson and prompt chip below still controls the simulator and reads your live telemetry!',
+      content:
+        'Checking `/api/gemini` server status… Meanwhile, you can launch any step in the **Interactive Guided Tour** below.',
     },
   ]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Check server-side Gemini availability asynchronously without blocking mount
+  useEffect(() => {
+    let active = true;
+    checkGeminiAvailability().then((status) => {
+      if (!active) return;
+      const friendlyModel = status.model === 'gemini-3.5-flash-lite' ? 'Gemini 3.5 Flash-Lite' : status.model;
+      setModelName(friendlyModel);
+      setRuntimeMode(status.online ? 'gemini' : 'offline');
+      setFallbackNotice(status.online ? null : status.reason ?? null);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === 'welcome'
+            ? {
+                ...m,
+                mode: status.online ? 'gemini' : 'offline',
+                content: status.online
+                  ? `I am your **${friendlyModel} AI Tutorial Guide** (powered securely via \`/api/gemini\`). Ask any Transport Layer question or pick a lesson below — I can configure scenarios, press Play, and explain live \`cwnd\`/\`rwnd\`/checksum telemetry directly!`
+                  : 'Running in **Interactive Guided Tour (Offline)** mode — the server `/api/gemini` endpoint is currently unconfigured or unreachable. Every lesson and prompt chip below still controls the simulator and reads your live telemetry!',
+              }
+            : m
+        )
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Close drawer on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -90,7 +126,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
       id: `u-${Date.now()}`,
       role: 'user',
       content: trimmed,
-      mode: runtimeMode,
+      mode: runtimeMode === 'gemini' ? 'gemini' : 'offline',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
@@ -151,14 +187,18 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
           <Sparkles className="w-4 h-4 text-sky-400" />
           <span>AI Tutorial Guide</span>
           <span className="px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[9px] font-mono">
-            {isGeminiConfigured ? 'GEMINI' : 'TOUR'}
+            {runtimeMode === 'checking' ? '…' : runtimeMode === 'gemini' ? 'GEMINI' : 'TOUR'}
           </span>
         </button>
       )}
 
       {/* Slide-over frosted copilot drawer */}
       {isOpen && (
-        <div className="fixed inset-y-0 right-0 z-50 w-full max-w-[420px] flex flex-col bg-white/88 backdrop-blur-2xl border-l border-slate-900/10 shadow-[-16px_0_48px_-16px_rgba(15,23,42,0.28)]">
+        <div
+          role="dialog"
+          aria-label="AI Tutorial Guide"
+          className="fixed inset-y-0 right-0 z-50 w-full max-w-[420px] flex flex-col bg-white/88 backdrop-blur-2xl border-l border-slate-900/10 shadow-[-16px_0_48px_-16px_rgba(15,23,42,0.28)]"
+        >
           {/* Header */}
           <div className="px-4 py-3 bg-slate-900/92 text-white flex items-center justify-between gap-2 border-b border-slate-700/60">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -172,10 +212,16 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                     className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-semibold ${
                       runtimeMode === 'gemini'
                         ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/30'
+                        : runtimeMode === 'checking'
+                        ? 'bg-slate-600/50 text-slate-200 border border-slate-500/40'
                         : 'bg-amber-500/25 text-amber-200 border border-amber-400/30'
                     }`}
                   >
-                    {runtimeMode === 'gemini' ? 'Gemini 3.5 Flash-Lite' : 'Guided Tour'}
+                    {runtimeMode === 'checking'
+                      ? 'Checking…'
+                      : runtimeMode === 'gemini'
+                      ? modelName
+                      : 'Guided Tour (Offline)'}
                   </span>
                 </div>
                 <p className="text-[10px] text-slate-300 mt-0.5 truncate">
@@ -187,7 +233,8 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
-              title="Close AI Tutorial Guide"
+              title="Close AI Tutorial Guide (Esc)"
+              aria-label="Close AI Tutorial Guide"
             >
               <X className="w-4 h-4" />
             </button>
@@ -244,7 +291,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
             </div>
           </div>
 
-          {/* Fallback notice banner if Gemini errored or missing key */}
+          {/* Fallback notice banner if server key missing or proxy unreachable */}
           {fallbackNotice && (
             <div className="px-3 py-1.5 bg-amber-50/90 border-b border-amber-200 text-[10px] text-amber-800">
               {fallbackNotice}

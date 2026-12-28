@@ -121,21 +121,25 @@ Copy `.env.example` to `.env`:
 cp .env.example .env
 ```
 
-Fill in your Neon project URLs:
+Fill in your Neon project URLs (and optional server-side Gemini key for the AI Guide):
 ```env
 VITE_NEON_DATA_API_URL=https://<your-endpoint>.apirest.<region>.aws.neon.tech/neondb/rest/v1
 VITE_NEON_AUTH_URL=https://<your-endpoint>.neonauth.<region>.aws.neon.tech/neondb/auth
+
+# Server-side only (used by api/gemini.ts — NEVER use VITE_GEMINI_API_KEY)
+GEMINI_API_KEY=
 ```
 
-> **Security Note on API Keys:** This browser app uses **Neon Managed Auth** (`VITE_NEON_AUTH_URL`) to issue short-lived anonymous JWTs for the Data API instead of exposing a static privileged `VITE_NEON_API_KEY` in client-side bundles. If you use a custom backend proxy with a static key, store `NEON_API_KEY` **server-side only** (never commit `.env`).
->
-> To initialize a fresh Neon database, run [neon/schema.sql](neon/schema.sql) in the Neon SQL Editor.
+> **Security Note on API Keys:**
+> - **Neon:** This browser app uses **Neon Managed Auth** (`VITE_NEON_AUTH_URL`) to issue short-lived anonymous JWTs for the Data API instead of exposing a static privileged key in client-side bundles. To initialize a fresh Neon database, run [neon/schema.sql](neon/schema.sql) in the Neon SQL Editor.
+> - **Gemini AI Guide (`/api/gemini`):** `GEMINI_API_KEY` is read **strictly on the server** inside [api/gemini.ts](api/gemini.ts) (POST-only, fixed model `gemini-3.5-flash-lite`, 32 KB body cap, 512 output-token cap, and basic per-IP in-memory rate limiting — **in-memory limits apply per serverless instance**). No Gemini key is ever bundled into `dist/`. When missing or unavailable, the AI Guide automatically falls back to the offline Interactive Guided Tour.
 
 ### 3. Run the Development Server
 ```bash
-npm run dev
+npm run dev       # Frontend only (plain Vite does NOT serve /api/gemini; AI Guide uses offline Guided Tour)
+vercel dev        # Full stack locally, including the /api/gemini serverless function
 ```
-Open the URL printed by Vite (default `http://localhost:5173`). The header badge displays **`Neon`** (cloud connected) or **`Local`** (`localStorage` fallback).
+Open the URL printed by the dev server (default `http://localhost:5173` for Vite, `http://localhost:3000` for `vercel dev`). The header badge displays **`Neon`** (cloud connected) or **`Local`** (`localStorage` fallback).
 
 ### 4. Run Tests, Build & Package Submission
 ```bash
