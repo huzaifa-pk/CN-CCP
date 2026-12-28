@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Bot,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -37,7 +36,7 @@ function renderSimpleMarkdown(text: string) {
   return parts.map((chunk, i) => {
     if (chunk.startsWith('**') && chunk.endsWith('**')) {
       return (
-        <strong key={i} className="font-semibold text-slate-900">
+        <strong key={i} className="font-semibold text-[#0F1F3D]">
           {chunk.slice(2, -2)}
         </strong>
       );
@@ -46,7 +45,7 @@ function renderSimpleMarkdown(text: string) {
       return (
         <code
           key={i}
-          className="px-1 py-0.5 rounded bg-slate-200/70 text-slate-800 font-mono text-[10.5px]"
+          className="px-1 py-0.5 rounded-[4px] bg-[#F6F7F9] border border-[#E2E6ED] text-[#0F1F3D] font-mono text-xs"
         >
           {chunk.slice(1, -1)}
         </code>
@@ -76,7 +75,6 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Check server-side Gemini availability asynchronously without blocking mount
   useEffect(() => {
     let active = true;
     checkGeminiAvailability().then((status) => {
@@ -92,8 +90,8 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                 ...m,
                 mode: status.online ? 'gemini' : 'offline',
                 content: status.online
-                  ? `I am your **${friendlyModel} AI Tutorial Guide** (powered securely via \`/api/gemini\`). Ask any Transport Layer question or pick a lesson below — I can configure scenarios, press Play, and explain live \`cwnd\`/\`rwnd\`/checksum telemetry directly!`
-                  : 'Running in **Interactive Guided Tour (Offline)** mode — the server `/api/gemini` endpoint is currently unconfigured or unreachable. Every lesson and prompt chip below still controls the simulator and reads your live telemetry!',
+                  ? `I am your **${friendlyModel} AI Tutorial Guide** (powered securely via \`/api/gemini\`). Ask any Transport Layer question or pick a lesson below — I can configure scenarios, press Play, and explain live \`cwnd\`/\`rwnd\`/checksum telemetry.`
+                  : 'Running in **Guided Tour (Offline)** mode — the server `/api/gemini` endpoint is currently unconfigured or unreachable. Every lesson and prompt below still controls the simulator and reads your live telemetry.',
               }
             : m
         )
@@ -104,7 +102,6 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
     };
   }, []);
 
-  // Close drawer on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -138,15 +135,17 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
     setRuntimeMode(outcome.mode);
     setFallbackNotice(outcome.fallbackReason ?? null);
 
-    const aiMsg: CopilotMessage = {
-      id: `a-${Date.now()}`,
-      role: 'assistant',
-      content: outcome.reply,
-      actions: outcome.actions,
-      mode: outcome.mode,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    setMessages((prev) => [...prev, aiMsg]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        content: outcome.reply,
+        actions: outcome.actions,
+        mode: outcome.mode,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
     setLoading(false);
   };
 
@@ -177,216 +176,224 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
 
   return (
     <>
-      {/* Floating launcher when drawer is closed */}
       {!isOpen && (
         <button
           type="button"
           onClick={onOpen}
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900/90 hover:bg-slate-900 text-white text-xs font-semibold shadow-[0_14px_34px_-10px_rgba(15,23,42,0.55)] border border-sky-400/30 backdrop-blur-md cursor-pointer transition-all hover:scale-[1.03]"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-[6px] bg-[#0F1F3D] hover:bg-[#192F57] text-white text-xs font-semibold border border-[#0F1F3D] transition-colors duration-150 cursor-pointer"
         >
-          <Sparkles className="w-4 h-4 text-sky-400" />
+          <Sparkles className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
           <span>AI Tutorial Guide</span>
-          <span className="px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[9px] font-mono">
-            {runtimeMode === 'checking' ? '…' : runtimeMode === 'gemini' ? 'GEMINI' : 'TOUR'}
+          <span
+            className={`px-1.5 py-0.5 rounded-[4px] text-xs font-mono ${
+              runtimeMode === 'gemini'
+                ? 'bg-[#0F8F80]/30 text-[#9FE6DC]'
+                : 'bg-white/15 text-[#CBD5E1]'
+            }`}
+          >
+            {runtimeMode === 'checking' ? '…' : runtimeMode === 'gemini' ? 'Online' : 'Offline'}
           </span>
         </button>
       )}
 
-      {/* Slide-over frosted copilot drawer */}
       {isOpen && (
-        <div
-          role="dialog"
-          aria-label="AI Tutorial Guide"
-          className="fixed inset-y-0 right-0 z-50 w-full max-w-[420px] flex flex-col bg-white/88 backdrop-blur-2xl border-l border-slate-900/10 shadow-[-16px_0_48px_-16px_rgba(15,23,42,0.28)]"
-        >
-          {/* Header */}
-          <div className="px-4 py-3 bg-slate-900/92 text-white flex items-center justify-between gap-2 border-b border-slate-700/60">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shrink-0">
-                <Bot className="w-4 h-4 text-white" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-bold leading-none flex items-center gap-1.5">
-                  AI Tutorial Guide
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-semibold ${
-                      runtimeMode === 'gemini'
-                        ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/30'
-                        : runtimeMode === 'checking'
-                        ? 'bg-slate-600/50 text-slate-200 border border-slate-500/40'
-                        : 'bg-amber-500/25 text-amber-200 border border-amber-400/30'
-                    }`}
-                  >
-                    {runtimeMode === 'checking'
-                      ? 'Checking…'
-                      : runtimeMode === 'gemini'
-                      ? modelName
-                      : 'Guided Tour (Offline)'}
-                  </span>
-                </div>
-                <p className="text-[10px] text-slate-300 mt-0.5 truncate">
-                  Function-calling copilot · controls presets &amp; playback
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
-              title="Close AI Tutorial Guide (Esc)"
-              aria-label="Close AI Tutorial Guide"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Interactive Guided Tour Step Card */}
-          <div className="p-3 bg-gradient-to-r from-sky-50/90 via-indigo-50/80 to-white/70 border-b border-slate-200/80 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-600">
-              <span className="inline-flex items-center gap-1 font-bold text-indigo-800">
-                <Compass className="w-3 h-3" /> INTERACTIVE GUIDED TOUR
-              </span>
-              <span>
-                Step {lessonIdx + 1}/{GUIDED_LESSONS.length}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[11.5px] font-bold text-slate-900 truncate">
-                  {currentLesson.title}
-                </div>
-                <div className="text-[10px] text-slate-600 truncate">{currentLesson.subtitle}</div>
-              </div>
-              <span className="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9.5px] font-mono font-bold text-indigo-700 shrink-0">
-                {currentLesson.badge}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => launchLesson((lessonIdx - 1 + GUIDED_LESSONS.length) % GUIDED_LESSONS.length)}
-                className="p-1.5 rounded-md bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
-                title="Previous lesson"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => launchLesson(lessonIdx)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-md bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-[11px] font-semibold cursor-pointer shadow-xs"
-              >
-                <Play className="w-3 h-3" />
-                <span>Run This Lesson Live</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => launchLesson((lessonIdx + 1) % GUIDED_LESSONS.length)}
-                className="p-1.5 rounded-md bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
-                title="Next lesson"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Fallback notice banner if server key missing or proxy unreachable */}
-          {fallbackNotice && (
-            <div className="px-3 py-1.5 bg-amber-50/90 border-b border-amber-200 text-[10px] text-amber-800">
-              {fallbackNotice}
-            </div>
-          )}
-
-          {/* Chat messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-3.5 space-y-3">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
-              >
-                {msg.actions && msg.actions.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mb-1 max-w-[92%]">
-                    {msg.actions.map((act, i) => (
-                      <span
-                        key={i}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[9.5px] font-mono text-indigo-800"
-                      >
-                        <Wrench className="w-2.5 h-2.5" />
-                        {act.summary}
-                      </span>
-                    ))}
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-[#0F1F3D]/35 transition-opacity duration-150"
+            onClick={onClose}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="AI Tutorial Guide"
+            className="fixed inset-y-0 right-0 z-50 w-full max-w-[440px] flex flex-col bg-white border-l border-[#E2E6ED]"
+          >
+            {/* Header */}
+            <div className="px-4 py-3 bg-[#0F1F3D] text-white flex items-center justify-between gap-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img src="/netproto-mark.svg" alt="" className="w-8 h-8 rounded-[6px] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold leading-tight flex flex-wrap items-center gap-2">
+                    <span>AI Tutorial Guide</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-[6px] text-xs font-mono font-semibold border ${
+                        runtimeMode === 'gemini'
+                          ? 'bg-[#0F8F80]/25 text-[#9FE6DC] border-[#0F8F80]/50'
+                          : runtimeMode === 'checking'
+                          ? 'bg-white/10 text-[#CBD5E1] border-white/20'
+                          : 'bg-[#A86A12]/25 text-[#F6D596] border-[#A86A12]/60'
+                      }`}
+                    >
+                      {runtimeMode === 'checking'
+                        ? 'Checking…'
+                        : runtimeMode === 'gemini'
+                        ? modelName
+                        : 'Offline Tour'}
+                    </span>
                   </div>
-                )}
-
-                <div
-                  className={`max-w-[92%] rounded-2xl px-3 py-2 text-[11.5px] leading-relaxed whitespace-pre-line ${
-                    msg.role === 'user'
-                      ? 'bg-slate-900 text-white rounded-br-sm'
-                      : 'bg-white/90 border border-slate-200/90 text-slate-700 rounded-bl-sm shadow-xs'
-                  }`}
-                >
-                  {msg.role === 'user' ? msg.content : renderSimpleMarkdown(msg.content)}
+                  <p className="text-xs text-[#A9B7CF] mt-0.5 truncate">
+                    Controls presets, playback, and telemetry
+                  </p>
                 </div>
-                <span className="text-[9px] font-mono text-slate-400 mt-0.5 px-1">
-                  {msg.role === 'user' ? 'You' : msg.mode === 'gemini' ? 'Gemini' : 'Guided Tour'} · {msg.timestamp}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 rounded-[6px] text-[#CBD5E1] hover:text-white hover:bg-white/10 cursor-pointer transition-colors duration-150"
+                title="Close (Esc)"
+                aria-label="Close AI Tutorial Guide"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Guided Tour Step Card */}
+            <div className="p-4 bg-[#F6F7F9] border-b border-[#E2E6ED] space-y-2">
+              <div className="flex items-center justify-between text-xs font-mono text-[#566178]">
+                <span className="inline-flex items-center gap-1.5 font-bold text-[#0F1F3D]">
+                  <Compass className="w-4 h-4 text-[#2F5BEA]" aria-hidden="true" />
+                  Guided Tour
+                </span>
+                <span>
+                  Step {lessonIdx + 1} / {GUIDED_LESSONS.length}
                 </span>
               </div>
-            ))}
 
-            {loading && (
-              <div className="flex items-start">
-                <div className="px-3 py-2 rounded-2xl rounded-bl-sm bg-white/90 border border-slate-200 text-[11px] font-mono text-slate-500 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-bounce" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce [animation-delay:120ms]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-bounce [animation-delay:240ms]" />
-                  Thinking &amp; checking telemetry…
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#0F1F3D]">{currentLesson.title}</div>
+                  <div className="text-xs text-[#566178] mt-0.5">{currentLesson.subtitle}</div>
                 </div>
+                <span className="px-2 py-0.5 rounded-[6px] bg-white border border-[#E2E6ED] text-xs font-mono font-semibold text-[#0F1F3D] shrink-0">
+                  {currentLesson.badge}
+                </span>
               </div>
-            )}
-          </div>
 
-          {/* Quick prompts & composer */}
-          <div className="p-3 border-t border-slate-200/80 bg-white/75 space-y-2">
-            <div className="flex flex-wrap gap-1">
-              {QUICK_PROMPTS.map((prompt) => (
+              <div className="flex items-center gap-2 pt-1">
                 <button
-                  key={prompt}
                   type="button"
-                  disabled={loading}
-                  onClick={() => submitPrompt(prompt)}
-                  className="text-[10px] px-2 py-1 rounded-full bg-slate-100/90 hover:bg-sky-50 hover:text-sky-900 hover:border-sky-300 border border-slate-200 text-slate-600 transition-colors cursor-pointer disabled:opacity-50"
+                  onClick={() => launchLesson((lessonIdx - 1 + GUIDED_LESSONS.length) % GUIDED_LESSONS.length)}
+                  className="p-2 rounded-[6px] bg-white border border-[#E2E6ED] text-[#0F1F3D] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
+                  title="Previous lesson"
+                  aria-label="Previous lesson"
                 >
-                  {prompt}
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => launchLesson(lessonIdx)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-[6px] bg-[#2F5BEA] hover:bg-[#2349CC] text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+                >
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Run Lesson Live</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => launchLesson((lessonIdx + 1) % GUIDED_LESSONS.length)}
+                  className="p-2 rounded-[6px] bg-white border border-[#E2E6ED] text-[#0F1F3D] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
+                  title="Next lesson"
+                  aria-label="Next lesson"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                submitPrompt(input);
-              }}
-              className="flex items-center gap-1.5"
-            >
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about GBN, TCP Slow Start, checksums…"
-                className="flex-1 rounded-full border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
-              />
-              <button
-                type="submit"
-                disabled={loading || !input.trim()}
-                className="p-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white disabled:opacity-40 cursor-pointer shrink-0"
-                title="Send message"
+            {fallbackNotice && (
+              <div className="px-4 py-2 bg-[#FDF5E6] border-b border-[#EBD19E] text-xs text-[#7D4D09]">
+                {fallbackNotice}
+              </div>
+            )}
+
+            {/* Messages */}
+            <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-white">
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+                >
+                  {msg.actions && msg.actions.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mb-1.5 max-w-[92%]">
+                      {msg.actions.map((act, i) => (
+                        <span
+                          key={i}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#EEF2FE] border border-[#C7D7FE] text-xs font-mono text-[#1E3A8A]"
+                        >
+                          <Wrench className="w-3 h-3" aria-hidden="true" />
+                          {act.summary}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div
+                    className={`max-w-[92%] rounded-[10px] px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${
+                      msg.role === 'user'
+                        ? 'bg-[#0F1F3D] text-white'
+                        : 'bg-[#F6F7F9] border border-[#E2E6ED] text-[#0F1F3D]'
+                    }`}
+                  >
+                    {msg.role === 'user' ? msg.content : renderSimpleMarkdown(msg.content)}
+                  </div>
+                  <span className="text-xs font-mono text-[#566178] mt-1 px-0.5">
+                    {msg.role === 'user' ? 'You' : msg.mode === 'gemini' ? 'Gemini' : 'Guided Tour'} · {msg.timestamp}
+                  </span>
+                </div>
+              ))}
+
+              {loading && (
+                <div className="flex items-start">
+                  <div className="px-3.5 py-2.5 rounded-[10px] bg-[#F6F7F9] border border-[#E2E6ED] text-xs font-mono text-[#566178]">
+                    Checking telemetry and preparing response…
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Composer */}
+            <div className="p-4 border-t border-[#E2E6ED] bg-[#F6F7F9] space-y-2.5">
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => submitPrompt(prompt)}
+                    className="text-xs px-2.5 py-1 rounded-[6px] bg-white hover:bg-[#EEF2FE] hover:border-[#2F5BEA] border border-[#E2E6ED] text-[#0F1F3D] transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submitPrompt(input);
+                }}
+                className="flex items-center gap-2"
               >
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </form>
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Ask about GBN, TCP Slow Start, checksums…"
+                  className="flex-1 rounded-[6px] border border-[#E2E6ED] bg-white px-3 py-2 text-xs text-[#0F1F3D]"
+                />
+                <button
+                  type="submit"
+                  disabled={loading || !input.trim()}
+                  className="p-2 rounded-[6px] bg-[#2F5BEA] hover:bg-[#2349CC] text-white disabled:opacity-40 cursor-pointer shrink-0 transition-colors duration-150"
+                  title="Send message"
+                  aria-label="Send message"
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </>
   );

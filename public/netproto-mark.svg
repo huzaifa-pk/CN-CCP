@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="NetProto Lab">
+  <rect x="0" y="0" width="128" height="128" rx="26" fill="#0F1F3D" />
+  <rect x="12" y="44" width="12" height="40" rx="4" fill="#2DD4BF" />
+  <rect x="32" y="30" width="64" height="68" rx="14" fill="none" stroke="#7C9BFF" stroke-width="6" />
+  <rect x="40" y="44" width="12" height="40" rx="4" fill="#FFFFFF" />
+  <rect x="58" y="44" width="12" height="40" rx="4" fill="#FFFFFF" />
+  <rect x="76" y="44" width="12" height="40" rx="4" fill="#FFFFFF" />
+  <rect x="104" y="44" width="12" height="40" rx="4" fill="#5D677C" />
+</svg>

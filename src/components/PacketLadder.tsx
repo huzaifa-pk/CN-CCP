@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { Monitor, Server } from 'lucide-react';
 import type { FlightPacket, PacketEvent } from '../engine/types.ts';
 
+import type { UiMode } from './Header.tsx';
+
 interface PacketLadderProps {
   flights: FlightPacket[];
   events: PacketEvent[];
@@ -9,6 +11,7 @@ interface PacketLadderProps {
   totalTimeMs: number;
   selectedFlightId: string | null;
   onSelectFlight: (flight: FlightPacket) => void;
+  uiMode?: UiMode;
 }
 
 const LEFT_X = 110;
@@ -23,7 +26,9 @@ export function PacketLadder({
   totalTimeMs,
   selectedFlightId,
   onSelectFlight,
+  uiMode = 'legacy',
 }: PacketLadderProps) {
+  const isNextGen = uiMode === 'nextgen';
   const safeTotal = Math.max(100, totalTimeMs);
   // Scale vertically so packets stay legible even on long simulations
   const pxPerMs = useMemo(() => {
@@ -45,26 +50,50 @@ export function PacketLadder({
   );
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden flex flex-col">
+    <div
+      className={
+        isNextGen
+          ? 'bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden flex flex-col'
+          : 'bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden flex flex-col'
+      }
+    >
       {/* Legend header */}
-      <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-700">
+      <div
+        className={
+          isNextGen
+            ? 'px-4 py-3 bg-[#F6F7F9] border-b border-[#E2E6ED] flex flex-wrap items-center justify-between gap-2'
+            : 'px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2'
+        }
+      >
+        <div
+          className={
+            isNextGen
+              ? 'flex items-center gap-3 text-xs font-semibold text-[#0F1F3D]'
+              : 'flex items-center gap-3 text-[11px] font-semibold text-slate-700'
+          }
+        >
           <span className="inline-flex items-center gap-1.5">
-            <Monitor className="w-3.5 h-3.5 text-slate-600" /> Sender
+            <Monitor className={isNextGen ? 'w-4 h-4 text-[#2F5BEA]' : 'w-3.5 h-3.5 text-slate-600'} /> Sender
           </span>
           <span className="text-slate-300">↔</span>
           <span className="inline-flex items-center gap-1.5">
-            <Server className="w-3.5 h-3.5 text-slate-600" /> Receiver
+            <Server className={isNextGen ? 'w-4 h-4 text-[#0F8F80]' : 'w-3.5 h-3.5 text-slate-600'} /> Receiver
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-slate-600">
-          <Swatch color="bg-blue-600" label="Data" />
-          <Swatch color="bg-indigo-600" label="SYN/FIN" />
-          <Swatch color="bg-emerald-600" label="ACK" />
-          <Swatch color="bg-amber-500" label="NAK" />
-          <Swatch color="bg-orange-500" label="Corrupted" />
-          <Swatch color="bg-rose-600" label="Dropped / Timeout" />
+        <div
+          className={
+            isNextGen
+              ? 'flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[#566178]'
+              : 'flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-slate-600'
+          }
+        >
+          <Swatch color={isNextGen ? 'bg-[#2F5BEA]' : 'bg-blue-600'} label="Data" />
+          <Swatch color={isNextGen ? 'bg-[#0F1F3D]' : 'bg-indigo-600'} label="SYN/FIN" />
+          <Swatch color={isNextGen ? 'bg-[#0F8F80]' : 'bg-emerald-600'} label="ACK" />
+          <Swatch color={isNextGen ? 'bg-[#A86A12]' : 'bg-amber-500'} label="NAK" />
+          <Swatch color={isNextGen ? 'bg-[#C9364F]' : 'bg-orange-500'} label="Corrupted" />
+          <Swatch color={isNextGen ? 'bg-[#9E1F35]' : 'bg-rose-600'} label="Dropped / Timeout" />
         </div>
       </div>
 

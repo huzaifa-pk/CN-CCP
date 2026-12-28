@@ -1,3 +1,7 @@
+<div align="center" style="background-color:#0F1F3D;padding:24px;border-radius:10px;margin-bottom:20px;">
+  <img src="public/netproto-logo-dark.png" alt="NetProto Lab — Transport layer protocol simulator" height="64" />
+</div>
+
 # Transport Layer Protocol Simulator and Network Communication Analyzer (`NetProto Lab`)
 
 An interactive, deterministic, educational web application for simulating, visualizing, and benchmarking core **Transport Layer protocols**—from payload segmentation and RFC 1071 16-bit checksum verification through **UDP**, **RDT 1.0–3.0**, **Go-Back-N (GBN)**, **Selective Repeat (SR)**, and **TCP** (3-way handshake, flow control, congestion control, and teardown).

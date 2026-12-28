@@ -45,7 +45,6 @@ function resolveInitialUiMode(): UiMode {
   } catch {
     // ignore URL/localStorage access errors
   }
-  // Strictly default to Legacy Mode so submitted UI is always shown on first visit
   return 'legacy';
 }
 
@@ -61,11 +60,13 @@ function findEventIndexAtTime(events: PacketEvent[], timeMs: number): number {
 export default function App() {
   const [uiMode, setUiMode] = useState<UiMode>(resolveInitialUiMode);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const [mobileConfigOpen, setMobileConfigOpen] = useState(false);
 
   const [config, setConfig] = useState<SimulationConfig>(DEFAULT_CONFIG);
   const [activePreset, setActivePreset] = useState<PresetId | null>('NORMAL');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('SIMULATOR');
   const [savedRuns, setSavedRuns] = useState<SavedRunRecord[]>([]);
+  const [isLoadingRuns, setIsLoadingRuns] = useState(true);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -73,12 +74,10 @@ export default function App() {
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
   const [selectedFlightId, setSelectedFlightId] = useState<string | null>(null);
 
-  // Supports AI / Guided Tour calling configure_simulation + control_playback("play") back-to-back
   const pendingAutoPlayRef = useRef<'none' | 'play' | 'reset'>('none');
 
   const errors = useMemo(() => validateConfig(config), [config]);
 
-  // Keep last valid config so engine never crashes while user edits inputs
   const lastValidConfigRef = useRef<SimulationConfig>(DEFAULT_CONFIG);
   const effectiveConfig = useMemo(() => {
     if (errors.length === 0) {
@@ -91,12 +90,20 @@ export default function App() {
   const result = useMemo(() => runSimulation(effectiveConfig), [effectiveConfig]);
   const totalTimeMs = result.metrics.completionTimeMs;
 
-  // Load persisted runs once on mount
   useEffect(() => {
-    loadSavedRuns().then(setSavedRuns);
+    let active = true;
+    loadSavedRuns()
+      .then((runs) => {
+        if (active) setSavedRuns(runs);
+      })
+      .finally(() => {
+        if (active) setIsLoadingRuns(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Reset timeline on config/protocol change (honoring pending AI/Tour playback trigger)
   useEffect(() => {
     const pending = pendingAutoPlayRef.current;
     pendingAutoPlayRef.current = 'none';
@@ -115,7 +122,15 @@ export default function App() {
     }
   }, [result.id, result.metrics.completionTimeMs]);
 
-  // Animation loop
+  useEffect(() => {
+    if (!mobileConfigOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileConfigOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileConfigOpen]);
+
   useEffect(() => {
     if (!isPlaying) return;
     let rafId = 0;
@@ -124,7 +139,6 @@ export default function App() {
     const tick = (nowTs: number) => {
       const dtSec = Math.min(0.1, (nowTs - prevTs) / 1000);
       prevTs = nowTs;
-      // 1x speed advances 110 simulated ms per real second for comfortable classroom viewing
       const simDelta = dtSec * 110 * speed;
 
       setCurrentTimeMs((prev) => {
@@ -148,7 +162,6 @@ export default function App() {
   );
   const currentSnapshot = result.snapshots[currentEventIndex] ?? null;
 
-  // Keep fresh refs for async Gemini function calling
   const latestConfigRef = useRef(effectiveConfig);
   const latestResultRef = useRef(result);
   const latestSnapshotRef = useRef(currentSnapshot);
@@ -176,6 +189,7 @@ export default function App() {
       }
       if (next === 'legacy') {
         setAiDrawerOpen(false);
+        setMobileConfigOpen(false);
       }
       return next;
     });
@@ -276,7 +290,6 @@ export default function App() {
     setActiveTab('SIMULATOR');
   }, []);
 
-  // Gemini AI Copilot tool handlers
   const copilotHandlers: CopilotToolHandlers = useMemo(
     () => ({
       configureSimulation: (args: ConfigureSimArgs) => {
@@ -356,7 +369,6 @@ export default function App() {
           setCurrentTimeMs(0);
           return 'Playback: RESET to 0ms';
         }
-        // step_forward
         setIsPlaying(false);
         const r = latestResultRef.current;
         const nextIdx = Math.min(r.events.length - 1, latestEventIdxRef.current + 1);
@@ -384,7 +396,7 @@ export default function App() {
     <div
       className={
         isNextGen
-          ? 'nextgen-lab min-h-screen flex flex-col text-slate-900'
+          ? 'nextgen-lab min-h-screen flex flex-col bg-[#F6F7F9] text-[#0F1F3D]'
           : 'min-h-screen flex flex-col bg-slate-50 text-slate-900'
       }
     >
@@ -399,84 +411,175 @@ export default function App() {
         uiMode={uiMode}
         onToggleUiMode={handleToggleUiMode}
         onOpenAiGuide={isNextGen ? () => setAiDrawerOpen(true) : undefined}
+        onOpenMobileConfig={isNextGen ? () => setMobileConfigOpen(true) : undefined}
       />
 
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        {/* Left Sidebar Configuration Panel */}
-        <div className="w-full lg:w-[320px] xl:w-[340px] shrink-0 lg:h-[calc(100vh-100px)] lg:sticky lg:top-[100px]">
+        {/* Desktop Sidebar (always visible on lg+ in Next-Gen; normal stacked in Classic) */}
+        <div
+          className={
+            isNextGen
+              ? 'hidden lg:block lg:w-[320px] xl:w-[340px] shrink-0 lg:h-[calc(100vh-100px)] lg:sticky lg:top-[100px]'
+              : 'w-full lg:w-[320px] xl:w-[340px] shrink-0 lg:h-[calc(100vh-100px)] lg:sticky lg:top-[100px]'
+          }
+        >
           <ConfigPanel
             config={config}
             errors={errors}
             activePreset={activePreset}
             onChange={handleConfigChange}
             onApplyPreset={handleApplyPreset}
+            uiMode={uiMode}
           />
         </div>
+
+        {/* Next-Gen Mobile/Tablet Parameters Drawer (< 1024px) */}
+        {isNextGen && mobileConfigOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-40 bg-[#0F1F3D]/40 lg:hidden"
+              onClick={() => setMobileConfigOpen(false)}
+              aria-hidden="true"
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Simulation Setup Parameters"
+              className="fixed inset-y-0 left-0 z-50 w-full max-w-[340px] bg-white lg:hidden flex flex-col"
+            >
+              <ConfigPanel
+                config={config}
+                errors={errors}
+                activePreset={activePreset}
+                onChange={handleConfigChange}
+                onApplyPreset={handleApplyPreset}
+                uiMode="nextgen"
+                onCloseDrawer={() => setMobileConfigOpen(false)}
+              />
+            </div>
+          </>
+        )}
 
         {/* Main Workspace */}
         <main className="flex-1 min-w-0 p-4 lg:p-5 space-y-4">
           {activeTab === 'SIMULATOR' && (
             <>
-              <PlaybackControls
-                isPlaying={isPlaying}
-                speed={speed}
-                currentTimeMs={currentTimeMs}
-                totalTimeMs={totalTimeMs}
-                currentEventIndex={currentEventIndex}
-                totalEvents={result.events.length}
-                narration={currentSnapshot?.narration ?? ''}
-                saveState={saveState}
-                onTogglePlay={handleTogglePlay}
-                onStepBack={handleStepBack}
-                onStepForward={handleStepForward}
-                onReset={handleReset}
-                onSpeedChange={setSpeed}
-                onScrub={(t) => {
-                  setIsPlaying(false);
-                  setCurrentTimeMs(t);
-                }}
-                onSaveRun={handleSaveRun}
-              />
-
-              {/* Next-Gen Mode: Real-Time End-to-End Packet Transit Canvas */}
-              {isNextGen && (
-                <LivePacketTransit
-                  result={result}
-                  currentTimeMs={currentTimeMs}
-                  totalTimeMs={totalTimeMs}
-                  snapshot={currentSnapshot}
-                  isPlaying={isPlaying}
-                  selectedFlightId={selectedFlightId}
-                  onSelectFlight={(f) => setSelectedFlightId(f.id)}
-                  onPlayFromStart={handlePlayFromStart}
-                />
-              )}
-
-              <TelemetryStrip
-                protocol={result.config.protocol}
-                totalSegments={result.segments.length}
-                snapshot={currentSnapshot}
-                metrics={result.metrics}
-              />
-
-              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-                <div className="xl:col-span-8 min-w-0">
-                  <PacketLadder
-                    flights={result.flights}
-                    events={result.events}
+              {isNextGen ? (
+                <>
+                  {/* Next-Gen Order: LivePacketTransit centerpiece first -> Playback -> Telemetry -> Ladder + Inspector */}
+                  <LivePacketTransit
+                    result={result}
                     currentTimeMs={currentTimeMs}
                     totalTimeMs={totalTimeMs}
+                    snapshot={currentSnapshot}
+                    isPlaying={isPlaying}
                     selectedFlightId={selectedFlightId}
                     onSelectFlight={(f) => setSelectedFlightId(f.id)}
+                    onPlayFromStart={handlePlayFromStart}
                   />
-                </div>
-                <div className="xl:col-span-4 min-w-0 xl:sticky xl:top-[116px]">
-                  <HeaderInspector
-                    flight={selectedFlight}
-                    onClose={() => setSelectedFlightId(null)}
+
+                  <PlaybackControls
+                    isPlaying={isPlaying}
+                    speed={speed}
+                    currentTimeMs={currentTimeMs}
+                    totalTimeMs={totalTimeMs}
+                    currentEventIndex={currentEventIndex}
+                    totalEvents={result.events.length}
+                    narration={currentSnapshot?.narration ?? ''}
+                    saveState={saveState}
+                    onTogglePlay={handleTogglePlay}
+                    onStepBack={handleStepBack}
+                    onStepForward={handleStepForward}
+                    onReset={handleReset}
+                    onSpeedChange={setSpeed}
+                    onScrub={(t) => {
+                      setIsPlaying(false);
+                      setCurrentTimeMs(t);
+                    }}
+                    onSaveRun={handleSaveRun}
+                    uiMode="nextgen"
                   />
-                </div>
-              </div>
+
+                  <TelemetryStrip
+                    protocol={result.config.protocol}
+                    totalSegments={result.segments.length}
+                    snapshot={currentSnapshot}
+                    metrics={result.metrics}
+                    uiMode="nextgen"
+                  />
+
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                    <div className="xl:col-span-8 min-w-0">
+                      <PacketLadder
+                        flights={result.flights}
+                        events={result.events}
+                        currentTimeMs={currentTimeMs}
+                        totalTimeMs={totalTimeMs}
+                        selectedFlightId={selectedFlightId}
+                        onSelectFlight={(f) => setSelectedFlightId(f.id)}
+                        uiMode="nextgen"
+                      />
+                    </div>
+                    <div className="xl:col-span-4 min-w-0 xl:sticky xl:top-[116px]">
+                      <HeaderInspector
+                        flight={selectedFlight}
+                        onClose={() => setSelectedFlightId(null)}
+                        uiMode="nextgen"
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Classic Mode Order (100% preserved) */}
+                  <PlaybackControls
+                    isPlaying={isPlaying}
+                    speed={speed}
+                    currentTimeMs={currentTimeMs}
+                    totalTimeMs={totalTimeMs}
+                    currentEventIndex={currentEventIndex}
+                    totalEvents={result.events.length}
+                    narration={currentSnapshot?.narration ?? ''}
+                    saveState={saveState}
+                    onTogglePlay={handleTogglePlay}
+                    onStepBack={handleStepBack}
+                    onStepForward={handleStepForward}
+                    onReset={handleReset}
+                    onSpeedChange={setSpeed}
+                    onScrub={(t) => {
+                      setIsPlaying(false);
+                      setCurrentTimeMs(t);
+                    }}
+                    onSaveRun={handleSaveRun}
+                  />
+
+                  <TelemetryStrip
+                    protocol={result.config.protocol}
+                    totalSegments={result.segments.length}
+                    snapshot={currentSnapshot}
+                    metrics={result.metrics}
+                  />
+
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                    <div className="xl:col-span-8 min-w-0">
+                      <PacketLadder
+                        flights={result.flights}
+                        events={result.events}
+                        currentTimeMs={currentTimeMs}
+                        totalTimeMs={totalTimeMs}
+                        selectedFlightId={selectedFlightId}
+                        onSelectFlight={(f) => setSelectedFlightId(f.id)}
+                      />
+                    </div>
+                    <div className="xl:col-span-4 min-w-0 xl:sticky xl:top-[116px]">
+                      <HeaderInspector
+                        flight={selectedFlight}
+                        onClose={() => setSelectedFlightId(null)}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
             </>
           )}
 
@@ -485,6 +588,7 @@ export default function App() {
               result={result}
               currentEventIndex={currentEventIndex}
               onJumpToEvent={handleJumpToEvent}
+              uiMode={uiMode}
             />
           )}
 
@@ -492,18 +596,19 @@ export default function App() {
             <MetricsComparison
               result={result}
               savedRuns={savedRuns}
+              isLoadingRuns={isLoadingRuns}
               onSaveRun={handleSaveRun}
               onRunBenchmark={handleRunBenchmark}
               onDeleteRun={handleDeleteRun}
               onSwitchToTcp={() => handleConfigChange({ protocol: 'TCP' })}
+              uiMode={uiMode}
             />
           )}
 
-          {activeTab === 'SEGMENTATION' && <SegmentationView result={result} />}
+          {activeTab === 'SEGMENTATION' && <SegmentationView result={result} uiMode={uiMode} />}
         </main>
       </div>
 
-      {/* Gemini AI Tutorial Guide (Next-Gen Mode only) */}
       {isNextGen && (
         <AiTutorialGuide
           isOpen={aiDrawerOpen}

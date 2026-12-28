@@ -40,154 +40,112 @@ input[type="range"] {
 }
 
 /* ============================================================================
- * Next-Gen Lab Mode (Strictly scoped under .nextgen-lab — Legacy UI untouched)
+ * Next-Gen Lab Design System
+ * Strictly scoped under .nextgen-lab — Classic/Legacy mode stays untouched.
+ * No gradients, no glows, no frosted glass, no !important overrides.
  * ============================================================================ */
 
 .nextgen-lab {
-  background-color: #eef2f7;
-  background-image:
-    radial-gradient(ellipse 68% 52% at 6% 10%, rgba(99, 102, 241, 0.14), transparent 72%),
-    radial-gradient(ellipse 60% 48% at 92% 14%, rgba(6, 182, 212, 0.15), transparent 70%),
-    radial-gradient(ellipse 65% 58% at 50% 96%, rgba(251, 191, 36, 0.08), transparent 72%),
-    radial-gradient(ellipse 55% 45% at 78% 78%, rgba(56, 189, 248, 0.1), transparent 70%),
-    linear-gradient(135deg, #f3f5fb 0%, #eff6f9 48%, #f8f6f2 100%);
-  background-attachment: fixed;
-  transition: background 300ms ease, color 300ms ease;
+  --ng-ink: #0F1F3D;
+  --ng-surface: #F6F7F9;
+  --ng-card: #FFFFFF;
+  --ng-border: #E2E6ED;
+  --ng-muted: #566178;
+  --ng-primary: #2F5BEA;
+  --ng-primary-hover: #2349CC;
+  --ng-primary-soft: #EEF2FE;
+  --ng-delivered: #0F8F80;
+  --ng-delivered-text: #0A685D;
+  --ng-delivered-bg: #E9F6F4;
+  --ng-delivered-border: #A8DBD5;
+  --ng-timeout: #A86A12;
+  --ng-timeout-text: #7D4D09;
+  --ng-timeout-bg: #FDF5E6;
+  --ng-timeout-border: #EBD19E;
+  --ng-loss: #C9364F;
+  --ng-loss-text: #9E1F35;
+  --ng-loss-bg: #FDEEEF;
+  --ng-loss-border: #F2B8C2;
+  --ng-radius-control: 6px;
+  --ng-radius-panel: 10px;
+
+  font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--ng-surface);
+  color: var(--ng-ink);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-/* Frosted obsidian header in Next-Gen Mode */
-.nextgen-lab > header {
-  background: rgba(15, 23, 42, 0.84) !important;
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  border-bottom-color: rgba(148, 163, 184, 0.18) !important;
-  box-shadow: 0 8px 32px -12px rgba(15, 23, 42, 0.35);
-}
-
-.nextgen-lab > header > nav {
-  background: rgba(15, 23, 42, 0.35) !important;
-  border-top-color: rgba(148, 163, 184, 0.12) !important;
-}
-
-/* Blended translucent sidebar */
-.nextgen-lab aside {
-  background: rgba(255, 255, 255, 0.62) !important;
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
-  border-right: 1px solid rgba(15, 23, 42, 0.06) !important;
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.6), 4px 0 24px -14px rgba(15, 23, 42, 0.12);
-  transition: all 300ms ease;
-}
-
-.nextgen-lab aside > div:first-child {
-  background: rgba(248, 250, 252, 0.55) !important;
-  border-bottom-color: rgba(15, 23, 42, 0.06) !important;
-}
-
-/* Soft translucent layered cards inside Next-Gen workspace */
-.nextgen-lab main .bg-white.rounded-lg {
-  background: rgba(255, 255, 255, 0.66) !important;
-  backdrop-filter: blur(14px) saturate(130%);
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
-  border-color: rgba(15, 23, 42, 0.07) !important;
-  box-shadow:
-    0 10px 30px -12px rgba(15, 23, 42, 0.1),
-    0 2px 8px -4px rgba(15, 23, 42, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  border-radius: 14px;
-  transition: all 280ms ease;
-}
-
-.nextgen-lab main .bg-white.rounded-lg:hover {
-  background: rgba(255, 255, 255, 0.76) !important;
-  box-shadow:
-    0 14px 34px -12px rgba(15, 23, 42, 0.13),
-    0 4px 12px -6px rgba(15, 23, 42, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-/* Subtle glass dividers for sub-headers inside cards */
-.nextgen-lab main .bg-slate-50.border-b {
-  background: rgba(248, 250, 252, 0.58) !important;
-  border-bottom-color: rgba(15, 23, 42, 0.06) !important;
+.nextgen-lab .font-mono {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 
 .nextgen-lab input[type="range"] {
-  accent-color: #0284c7;
+  accent-color: var(--ng-primary);
 }
 
-/* Custom frosted scrollbar in Next-Gen Mode */
+.nextgen-lab :focus-visible {
+  outline: 2px solid var(--ng-primary);
+  outline-offset: 2px;
+}
+
 .nextgen-lab ::-webkit-scrollbar-track {
-  background: rgba(241, 245, 249, 0.5);
+  background: #ECEFF4;
 }
 
 .nextgen-lab ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.55);
-  border-radius: 999px;
+  background: #C4CCD9;
+  border-radius: 4px;
 }
 
-/* Dedicated Next-Gen frosted glass panel utility */
-.ng-glass-panel {
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(15, 23, 42, 0.07);
-  box-shadow:
-    0 12px 34px -14px rgba(15, 23, 42, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition: all 300ms ease;
+.nextgen-lab ::-webkit-scrollbar-thumb:hover {
+  background: #9AA5B8;
 }
 
-.ng-glass-sub {
-  background: rgba(248, 250, 252, 0.64);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+/* Next-Gen panel & control utilities */
+.ng-panel {
+  background-color: var(--ng-card);
+  border: 1px solid var(--ng-border);
+  border-radius: var(--ng-radius-panel);
 }
 
-/* Live Packet Transit animations */
-@keyframes fiber-flow-fwd {
+.ng-subpanel {
+  background-color: var(--ng-surface);
+  border: 1px solid var(--ng-border);
+  border-radius: 8px;
+}
+
+/* Subtle non-glow transit link motion */
+@keyframes ng-lane-fwd {
   from {
     background-position: 0 0;
   }
   to {
-    background-position: 48px 0;
+    background-position: 32px 0;
   }
 }
 
-@keyframes fiber-flow-rev {
+@keyframes ng-lane-rev {
   from {
-    background-position: 48px 0;
+    background-position: 32px 0;
   }
   to {
     background-position: 0 0;
   }
 }
 
-@keyframes glitch-spark {
-  0%, 100% {
-    transform: translate(-50%, -50%) scale(0.9) rotate(0deg);
-    opacity: 0.7;
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.22) rotate(12deg);
-    opacity: 1;
-  }
-}
-
-@keyframes drop-pulse {
+@keyframes ng-drop-ring {
   0% {
-    transform: translate(-50%, -50%) scale(0.6);
-    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.75);
+    opacity: 0.9;
   }
   100% {
-    transform: translate(-50%, -50%) scale(2.15);
+    transform: translate(-50%, -50%) scale(1.85);
     opacity: 0;
   }
 }
 
-@keyframes cursor-blink {
+@keyframes ng-cursor-blink {
   0%, 49% {
     opacity: 1;
   }
@@ -196,44 +154,60 @@ input[type="range"] {
   }
 }
 
-.fiber-lane-fwd {
+.ng-lane-fwd {
   background-image: repeating-linear-gradient(
     90deg,
-    rgba(37, 99, 235, 0.08) 0px,
-    rgba(37, 99, 235, 0.08) 12px,
-    rgba(56, 189, 248, 0.34) 18px,
-    rgba(37, 99, 235, 0.08) 24px
+    transparent 0px,
+    transparent 12px,
+    rgba(47, 91, 234, 0.22) 12px,
+    rgba(47, 91, 234, 0.22) 18px,
+    transparent 18px,
+    transparent 32px
   );
-  background-size: 48px 100%;
+  background-size: 32px 100%;
 }
 
-.fiber-lane-fwd.is-playing {
-  animation: fiber-flow-fwd 0.9s linear infinite;
+.ng-lane-fwd.is-playing {
+  animation: ng-lane-fwd 0.85s linear infinite;
 }
 
-.fiber-lane-rev {
+.ng-lane-rev {
   background-image: repeating-linear-gradient(
     90deg,
-    rgba(16, 185, 129, 0.08) 0px,
-    rgba(16, 185, 129, 0.08) 12px,
-    rgba(16, 185, 129, 0.34) 18px,
-    rgba(16, 185, 129, 0.08) 24px
+    transparent 0px,
+    transparent 12px,
+    rgba(15, 143, 128, 0.22) 12px,
+    rgba(15, 143, 128, 0.22) 18px,
+    transparent 18px,
+    transparent 32px
   );
-  background-size: 48px 100%;
+  background-size: 32px 100%;
 }
 
-.fiber-lane-rev.is-playing {
-  animation: fiber-flow-rev 0.9s linear infinite;
+.ng-lane-rev.is-playing {
+  animation: ng-lane-rev 0.85s linear infinite;
 }
 
-.ng-glitch-spark {
-  animation: glitch-spark 0.32s ease-in-out infinite;
-}
-
-.ng-drop-pulse {
-  animation: drop-pulse 0.9s ease-out infinite;
+.ng-drop-ring {
+  animation: ng-drop-ring 0.85s ease-out infinite;
 }
 
 .ng-cursor-blink {
-  animation: cursor-blink 1s step-end infinite;
+  animation: ng-cursor-blink 1s step-end infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ng-lane-fwd.is-playing,
+  .ng-lane-rev.is-playing,
+  .ng-drop-ring,
+  .ng-cursor-blink {
+    animation: none;
+  }
+
+  .nextgen-lab *,
+  .nextgen-lab *::before,
+  .nextgen-lab *::after {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
 }
