@@ -31,6 +31,7 @@ interface MetricsComparisonProps {
   onDeleteRun: (record: SavedRunRecord) => void;
   onSwitchToTcp: () => void;
   uiMode?: UiMode;
+  theme?: 'dark' | 'light';
 }
 
 export function MetricsComparison({
@@ -42,9 +43,21 @@ export function MetricsComparison({
   onDeleteRun,
   onSwitchToTcp,
   uiMode = 'legacy',
+  theme = 'light',
 }: MetricsComparisonProps) {
   const m = result.metrics;
   const isTcp = result.config.protocol === 'TCP';
+  const ngDark = uiMode === 'nextgen' && theme === 'dark';
+  const gridStroke = ngDark ? 'rgba(148,163,184,0.16)' : '#CBD5E1';
+  const axisFill = ngDark ? '#91A0B5' : '#475569';
+  const tooltipStyle = {
+    fontSize: '11px',
+    fontFamily: 'JetBrains Mono, monospace',
+    backgroundColor: ngDark ? '#131E30' : '#FFFFFF',
+    borderColor: ngDark ? 'rgba(148,163,184,0.28)' : '#CBD5E1',
+    color: ngDark ? '#E8EEF7' : '#0F172A',
+    borderRadius: '6px',
+  };
 
   const chartData = savedRuns.slice(0, 12).reverse().map((r) => ({
     name: `${r.protocol} (s${r.randomSeed})`,
@@ -98,12 +111,12 @@ export function MetricsComparison({
           />
         </div>
 
-        <div className="bg-white border border-[#E2E6ED] rounded-[10px] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onRunBenchmark}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#2F5BEA] hover:bg-[#2349CC] text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[var(--np-accent)] hover:brightness-110 text-white text-xs font-semibold cursor-pointer"
             >
               <GitCompareArrows className="w-4 h-4" aria-hidden="true" />
               Compare RDT 3.0 vs GBN vs SR vs TCP
@@ -111,7 +124,7 @@ export function MetricsComparison({
             <button
               type="button"
               onClick={onSaveRun}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-[#E2E6ED] bg-[#F6F7F9] hover:bg-[#ECEFF4] text-[#0F1F3D] text-xs font-semibold cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-[var(--np-border)] bg-[var(--np-elevated)] hover:border-[var(--np-accent)] text-[var(--np-text)] text-xs font-semibold cursor-pointer"
             >
               <BookmarkPlus className="w-4 h-4" aria-hidden="true" />
               Save Current Run
@@ -122,39 +135,39 @@ export function MetricsComparison({
             <button
               type="button"
               onClick={() => exportRunAsJson(result)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-[#E2E6ED] bg-white hover:bg-[#F6F7F9] text-xs font-semibold text-[#0F1F3D] cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-[var(--np-border)] bg-[var(--np-elevated)] hover:border-[var(--np-amber)] text-xs font-semibold text-[var(--np-text)] cursor-pointer"
             >
-              <FileJson className="w-4 h-4 text-[#A86A12]" aria-hidden="true" />
+              <FileJson className="w-4 h-4 text-[var(--np-amber)]" aria-hidden="true" />
               Export JSON
             </button>
             <button
               type="button"
               onClick={() => exportEventsAsCsv(result)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-[#E2E6ED] bg-white hover:bg-[#F6F7F9] text-xs font-semibold text-[#0F1F3D] cursor-pointer transition-colors duration-150"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-[var(--np-border)] bg-[var(--np-elevated)] hover:border-[var(--np-emerald)] text-xs font-semibold text-[var(--np-text)] cursor-pointer"
             >
-              <Download className="w-4 h-4 text-[#0F8F80]" aria-hidden="true" />
+              <Download className="w-4 h-4 text-[var(--np-emerald)]" aria-hidden="true" />
               Export Events CSV
             </button>
             {savedRuns.length > 0 && (
               <button
                 type="button"
                 onClick={() => exportComparisonAsCsv(savedRuns)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-[#E2E6ED] bg-white hover:bg-[#F6F7F9] text-xs font-semibold text-[#0F1F3D] cursor-pointer transition-colors duration-150"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-[var(--np-border)] bg-[var(--np-elevated)] hover:border-[var(--np-accent)] text-xs font-semibold text-[var(--np-text)] cursor-pointer"
               >
-                <Download className="w-4 h-4 text-[#2F5BEA]" aria-hidden="true" />
+                <Download className="w-4 h-4 text-[var(--np-accent)]" aria-hidden="true" />
                 Export Matrix CSV
               </button>
             )}
           </div>
         </div>
 
-        <div className="bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden">
-          <div className="px-4 py-3 bg-[#F6F7F9] border-b border-[#E2E6ED] flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden">
+          <div className="px-4 py-3 bg-[var(--np-shell)] border-b border-[var(--np-border)] flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs font-bold text-[#0F1F3D]">
+              <h3 className="text-xs font-bold text-[var(--np-text)]">
                 TCP Congestion Window (cwnd), ssthresh &amp; Advertised rwnd over Time
               </h3>
-              <p className="text-xs text-[#566178]">
+              <p className="text-xs text-[var(--np-muted)]">
                 Slow Start doubling → Congestion Avoidance (+1 MSS/RTT) → Timeout reset (cwnd = 1 MSS)
               </p>
             </div>
@@ -162,7 +175,7 @@ export function MetricsComparison({
               <button
                 type="button"
                 onClick={onSwitchToTcp}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#2F5BEA] hover:bg-[#2349CC] text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[var(--np-accent)] hover:brightness-110 text-white text-xs font-semibold cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" aria-hidden="true" /> Run TCP
               </button>
@@ -173,32 +186,21 @@ export function MetricsComparison({
             {isTcp && result.cwndSeries.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={result.cwndSeries} margin={{ top: 8, right: 20, bottom: 8, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E6ED" />
-                  <XAxis
-                    dataKey="timeMs"
-                    tick={{ fontSize: 12, fill: '#566178' }}
-                    tickFormatter={(v) => `${v}ms`}
-                  />
-                  <YAxis tick={{ fontSize: 12, fill: '#566178' }} unit=" MSS" />
-                  <Tooltip
-                    contentStyle={{
-                      fontSize: '12px',
-                      fontFamily: 'IBM Plex Mono, monospace',
-                      borderColor: '#E2E6ED',
-                      borderRadius: '6px',
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
-                  <Line type="stepAfter" dataKey="cwndMss" name="cwnd (MSS)" stroke="#2F5BEA" strokeWidth={2.5} dot={{ r: 3 }} />
-                  <Line type="stepAfter" dataKey="ssthreshMss" name="ssthresh (MSS)" stroke="#C9364F" strokeDasharray="5 4" strokeWidth={2} dot={false} />
-                  <Line type="stepAfter" dataKey="rwndMss" name="rwnd (MSS)" stroke="#A86A12" strokeWidth={2} dot={false} />
-                  <Line type="stepAfter" dataKey="effectiveWindowMss" name="min(cwnd, rwnd)" stroke="#0F8F80" strokeWidth={2} dot={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                  <XAxis dataKey="timeMs" tick={{ fontSize: 11, fill: axisFill }} tickFormatter={(v) => `${v}ms`} />
+                  <YAxis tick={{ fontSize: 11, fill: axisFill }} unit=" MSS" />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Legend wrapperStyle={{ fontSize: '12px', color: axisFill }} />
+                  <Line type="stepAfter" dataKey="cwndMss" name="cwnd (MSS)" stroke="#3B82F6" strokeWidth={2.5} dot={{ r: 3 }} />
+                  <Line type="stepAfter" dataKey="ssthreshMss" name="ssthresh (MSS)" stroke="#F43F5E" strokeDasharray="5 4" strokeWidth={2} dot={false} />
+                  <Line type="stepAfter" dataKey="rwndMss" name="rwnd (MSS)" stroke="#F59E0B" strokeWidth={2} dot={false} />
+                  <Line type="stepAfter" dataKey="effectiveWindowMss" name="min(cwnd, rwnd)" stroke="#10B981" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center gap-2">
-                <div className="text-sm font-semibold text-[#0F1F3D]">No TCP curve for {result.config.protocol}</div>
-                <p className="text-xs text-[#566178] max-w-sm">
+                <div className="text-sm font-semibold text-[var(--np-text)]">No TCP curve for {result.config.protocol}</div>
+                <p className="text-xs text-[var(--np-muted)] max-w-sm">
                   Switch to TCP to plot Slow Start, Congestion Avoidance, ssthresh, and rwnd throttling over time.
                 </p>
               </div>
@@ -208,39 +210,39 @@ export function MetricsComparison({
 
         {chartData.length > 0 && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden">
-              <div className="px-4 py-3 bg-[#F6F7F9] border-b border-[#E2E6ED] text-xs font-bold text-[#0F1F3D]">
+            <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden">
+              <div className="px-4 py-3 bg-[var(--np-shell)] border-b border-[var(--np-border)] text-xs font-bold text-[var(--np-text)]">
                 Throughput (B/s) vs. Completion Time (ms)
               </div>
               <div className="p-4 h-[270px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E6ED" />
-                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#566178' }} />
-                    <YAxis tick={{ fontSize: 12, fill: '#566178' }} />
-                    <Tooltip contentStyle={{ fontSize: '12px', fontFamily: 'IBM Plex Mono, monospace', borderColor: '#E2E6ED', borderRadius: '6px' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: axisFill }} />
+                    <YAxis tick={{ fontSize: 11, fill: axisFill }} />
+                    <Tooltip contentStyle={tooltipStyle} />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
-                    <Bar dataKey="throughputBps" name="Throughput (B/s)" fill="#0F8F80" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="completionTimeMs" name="Completion (ms)" fill="#2F5BEA" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="throughputBps" name="Throughput (B/s)" fill="#10B981" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="completionTimeMs" name="Completion (ms)" fill="#3B82F6" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden">
-              <div className="px-4 py-3 bg-[#F6F7F9] border-b border-[#E2E6ED] text-xs font-bold text-[#0F1F3D]">
+            <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden">
+              <div className="px-4 py-3 bg-[var(--np-shell)] border-b border-[var(--np-border)] text-xs font-bold text-[var(--np-text)]">
                 Total Transmissions vs. Retransmissions
               </div>
               <div className="p-4 h-[270px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E6ED" />
-                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#566178' }} />
-                    <YAxis tick={{ fontSize: 12, fill: '#566178' }} />
-                    <Tooltip contentStyle={{ fontSize: '12px', fontFamily: 'IBM Plex Mono, monospace', borderColor: '#E2E6ED', borderRadius: '6px' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: axisFill }} />
+                    <YAxis tick={{ fontSize: 11, fill: axisFill }} />
+                    <Tooltip contentStyle={tooltipStyle} />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
-                    <Bar dataKey="transmissions" name="Total Transmissions" fill="#0F1F3D" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="retransmissions" name="Retransmissions" fill="#A86A12" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="transmissions" name="Total Transmissions" fill="#22D3EE" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="retransmissions" name="Retransmissions" fill="#F59E0B" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -248,75 +250,75 @@ export function MetricsComparison({
           </div>
         )}
 
-        <div className="bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden">
-          <div className="px-4 py-3 bg-[#F6F7F9] border-b border-[#E2E6ED] flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-bold text-[#0F1F3D]">
+        <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden">
+          <div className="px-4 py-3 bg-[var(--np-shell)] border-b border-[var(--np-border)] flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-[var(--np-text)]">
               Saved Runs Comparison Matrix ({savedRuns.length})
             </h3>
-            <span className="text-xs font-mono text-[#566178]">
+            <span className="text-xs font-mono text-[var(--np-muted)]">
               Neon Postgres (`simulation_runs` + `packet_events`)
             </span>
           </div>
 
           <div className="overflow-x-auto max-h-[420px]">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="sticky top-0 bg-[#0F1F3D] text-white font-mono z-10">
+              <thead className="sticky top-0 bg-[var(--np-shell)] text-[var(--np-muted)] font-mono z-10 border-b border-[var(--np-border)]">
                 <tr>
-                  <th className="px-3 py-3 whitespace-nowrap">Run Label</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Protocol</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Channel (L/A/C)</th>
-                  <th className="px-3 py-3 whitespace-nowrap">W / Buf / Seed</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Status</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Delivery</th>
-                  <th className="px-3 py-3 whitespace-nowrap">RTX</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Time (ms)</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Throughput</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Source</th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">Action</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Run Label</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Protocol</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Channel (L/A/C)</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">W / Buf / Seed</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Status</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Delivery</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">RTX</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Time (ms)</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Throughput</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Source</th>
+                  <th className="px-3 py-2.5 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E6ED] font-mono">
+              <tbody className="divide-y divide-[var(--np-border)] font-mono">
                 {isLoadingRuns && (
                   <tr>
-                    <td colSpan={11} className="px-4 py-8 text-center font-sans text-xs text-[#566178]">
+                    <td colSpan={11} className="px-4 py-8 text-center font-sans text-xs text-[var(--np-muted)]">
                       Loading saved runs…
                     </td>
                   </tr>
                 )}
                 {!isLoadingRuns &&
                   savedRuns.map((r) => (
-                    <tr key={r.id} className="hover:bg-[#F6F7F9]">
-                      <td className="px-3 py-2.5 font-sans font-medium text-[#0F1F3D] whitespace-nowrap">{r.runLabel}</td>
-                      <td className="px-3 py-2.5 font-bold text-[#2F5BEA] whitespace-nowrap">{r.protocol}</td>
-                      <td className="px-3 py-2.5 text-[#566178] whitespace-nowrap">
+                    <tr key={r.id} className="hover:bg-[var(--np-elevated)]/60">
+                      <td className="px-3 py-2.5 font-sans font-medium text-[var(--np-text)] whitespace-nowrap">{r.runLabel}</td>
+                      <td className="px-3 py-2.5 font-bold text-[var(--np-accent)] whitespace-nowrap">{r.protocol}</td>
+                      <td className="px-3 py-2.5 text-[var(--np-muted)] whitespace-nowrap">
                         {r.packetLossRate}% / {r.ackLossRate}% / {r.corruptionRate}%
                       </td>
-                      <td className="px-3 py-2.5 text-[#566178] whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-[var(--np-muted)] whitespace-nowrap">
                         {r.windowSize} / {r.receiverBufferCapacity} / {r.randomSeed}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         <span
-                          className={`px-2 py-0.5 rounded-[6px] border text-xs font-bold ${
+                          className={`px-2 py-0.5 rounded-[6px] border text-[11px] font-bold ${
                             r.deliveryStatus === 'DELIVERED'
-                              ? 'bg-[#E9F6F4] border-[#A8DBD5] text-[#0A685D]'
+                              ? 'bg-[var(--np-emerald-soft)] border-[var(--np-emerald)]/40 text-[var(--np-emerald)]'
                               : r.deliveryStatus === 'PARTIAL'
-                              ? 'bg-[#FDF5E6] border-[#EBD19E] text-[#7D4D09]'
-                              : 'bg-[#FDEEEF] border-[#F2B8C2] text-[#9E1F35]'
+                              ? 'bg-[var(--np-amber-soft)] border-[var(--np-amber)]/40 text-[var(--np-amber)]'
+                              : 'bg-[var(--np-rose-soft)] border-[var(--np-rose)]/40 text-[var(--np-rose)]'
                           }`}
                         >
                           {r.deliveryStatus}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-[#0F1F3D] whitespace-nowrap">{r.deliveryRatioPct}%</td>
-                      <td className="px-3 py-2.5 text-[#7D4D09] font-semibold whitespace-nowrap">{r.retransmissionCount}</td>
-                      <td className="px-3 py-2.5 text-[#0F1F3D] whitespace-nowrap">{r.completionTimeMs.toFixed(1)}</td>
-                      <td className="px-3 py-2.5 text-[#0A685D] font-semibold whitespace-nowrap">{r.throughputBps.toFixed(0)} B/s</td>
-                      <td className="px-3 py-2.5 text-[#566178] uppercase whitespace-nowrap">{r.source}</td>
+                      <td className="px-3 py-2.5 text-[var(--np-text)] whitespace-nowrap">{r.deliveryRatioPct}%</td>
+                      <td className="px-3 py-2.5 text-[var(--np-amber)] font-semibold whitespace-nowrap">{r.retransmissionCount}</td>
+                      <td className="px-3 py-2.5 text-[var(--np-text)] whitespace-nowrap">{r.completionTimeMs.toFixed(1)}</td>
+                      <td className="px-3 py-2.5 text-[var(--np-emerald)] font-semibold whitespace-nowrap">{r.throughputBps.toFixed(0)} B/s</td>
+                      <td className="px-3 py-2.5 text-[var(--np-muted)] uppercase whitespace-nowrap">{r.source}</td>
                       <td className="px-3 py-2.5 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => onDeleteRun(r)}
-                          className="text-[#566178] hover:text-[#C9364F] p-1 cursor-pointer rounded-[6px]"
+                          className="text-[var(--np-muted)] hover:text-[var(--np-rose)] p-1 cursor-pointer rounded-[6px]"
                           title="Delete run"
                           aria-label={`Delete run ${r.runLabel}`}
                         >
@@ -328,8 +330,8 @@ export function MetricsComparison({
                 {!isLoadingRuns && savedRuns.length === 0 && (
                   <tr>
                     <td colSpan={11} className="px-4 py-10 text-center font-sans">
-                      <div className="text-sm font-semibold text-[#0F1F3D]">No saved runs yet</div>
-                      <p className="text-xs text-[#566178] mt-1">
+                      <div className="text-sm font-semibold text-[var(--np-text)]">No saved runs yet</div>
+                      <p className="text-xs text-[var(--np-muted)] mt-1">
                         Click <strong>Compare RDT 3.0 vs GBN vs SR vs TCP</strong> above to benchmark and populate this table.
                       </p>
                     </td>
@@ -626,18 +628,18 @@ function NgKpiCard({
   tone: 'delivered' | 'timeout' | 'loss' | 'primary' | 'neutral';
 }) {
   const accent = {
-    delivered: 'border-t-[#0F8F80]',
-    timeout: 'border-t-[#A86A12]',
-    loss: 'border-t-[#C9364F]',
-    primary: 'border-t-[#2F5BEA]',
-    neutral: 'border-t-[#0F1F3D]',
+    delivered: 'border-t-[var(--np-emerald)]',
+    timeout: 'border-t-[var(--np-amber)]',
+    loss: 'border-t-[var(--np-rose)]',
+    primary: 'border-t-[var(--np-accent)]',
+    neutral: 'border-t-[var(--np-cyan)]',
   }[tone];
 
   return (
-    <div className={`rounded-[10px] border border-[#E2E6ED] bg-white border-t-[3px] p-3.5 ${accent}`}>
-      <div className="text-xs font-semibold uppercase tracking-wide text-[#566178]">{label}</div>
-      <div className="text-lg font-mono font-bold text-[#0F1F3D] mt-1">{value}</div>
-      <div className="text-xs font-mono text-[#566178] mt-0.5 truncate">{sub}</div>
+    <div className={`rounded-[10px] border border-[var(--np-border)] bg-[var(--np-panel)] border-t-[3px] p-3.5 ${accent}`}>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--np-muted)]">{label}</div>
+      <div className="text-lg font-mono font-bold text-[var(--np-text)] mt-1">{value}</div>
+      <div className="text-[11px] font-mono text-[var(--np-muted)] mt-0.5 truncate">{sub}</div>
     </div>
   );
 }

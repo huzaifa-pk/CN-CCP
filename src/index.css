@@ -40,82 +40,205 @@ input[type="range"] {
 }
 
 /* ============================================================================
- * Next-Gen Lab Design System
+ * Next-Gen Lab Design System (Dark Obsidian Default + Light Toggle)
  * Strictly scoped under .nextgen-lab — Classic/Legacy mode stays untouched.
- * No gradients, no glows, no frosted glass, no !important overrides.
+ * Zero !important overrides.
  * ============================================================================ */
 
 .nextgen-lab {
-  --ng-ink: #0F1F3D;
-  --ng-surface: #F6F7F9;
-  --ng-card: #FFFFFF;
-  --ng-border: #E2E6ED;
-  --ng-muted: #566178;
-  --ng-primary: #2F5BEA;
-  --ng-primary-hover: #2349CC;
-  --ng-primary-soft: #EEF2FE;
-  --ng-delivered: #0F8F80;
-  --ng-delivered-text: #0A685D;
-  --ng-delivered-bg: #E9F6F4;
-  --ng-delivered-border: #A8DBD5;
-  --ng-timeout: #A86A12;
-  --ng-timeout-text: #7D4D09;
-  --ng-timeout-bg: #FDF5E6;
-  --ng-timeout-border: #EBD19E;
-  --ng-loss: #C9364F;
-  --ng-loss-text: #9E1F35;
-  --ng-loss-bg: #FDEEEF;
-  --ng-loss-border: #F2B8C2;
-  --ng-radius-control: 6px;
-  --ng-radius-panel: 10px;
+  --np-bg: #080D18;
+  --np-shell: #0D1525;
+  --np-panel: #131E30;
+  --np-elevated: #19263A;
+  --np-border: rgba(148, 163, 184, 0.15);
+  --np-border-strong: rgba(148, 163, 184, 0.28);
+  --np-text: #E8EEF7;
+  --np-muted: #91A0B5;
+  --np-accent: #3B82F6;
+  --np-accent-soft: rgba(59, 130, 246, 0.16);
+  --np-cyan: #22D3EE;
+  --np-cyan-soft: rgba(34, 211, 238, 0.14);
+  --np-emerald: #10B981;
+  --np-emerald-soft: rgba(16, 185, 129, 0.15);
+  --np-amber: #F59E0B;
+  --np-amber-soft: rgba(245, 158, 11, 0.15);
+  --np-rose: #F43F5E;
+  --np-rose-soft: rgba(244, 63, 94, 0.15);
+  --np-violet: #A78BFA;
+  --np-violet-soft: rgba(167, 139, 250, 0.15);
+  --np-grid: rgba(148, 163, 184, 0.08);
+  --np-grid-dot: rgba(148, 163, 184, 0.22);
+  --np-terminal-bg: #060B14;
+  --np-terminal-text: #E2E8F0;
 
-  font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background-color: var(--ng-surface);
-  color: var(--ng-ink);
-  font-size: 14px;
-  line-height: 1.5;
+  color-scheme: dark;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--np-bg);
+  color: var(--np-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.nextgen-lab[data-theme="light"] {
+  --np-bg: #F4F7FB;
+  --np-shell: #FFFFFF;
+  --np-panel: #FFFFFF;
+  --np-elevated: #EEF2F7;
+  --np-border: #CBD5E1;
+  --np-border-strong: #94A3B8;
+  --np-text: #0F172A;
+  --np-muted: #475569;
+  --np-accent: #2563EB;
+  --np-accent-soft: rgba(37, 99, 235, 0.1);
+  --np-cyan: #0891B2;
+  --np-cyan-soft: rgba(8, 145, 178, 0.1);
+  --np-emerald: #059669;
+  --np-emerald-soft: rgba(5, 150, 105, 0.1);
+  --np-amber: #D97706;
+  --np-amber-soft: rgba(217, 119, 6, 0.1);
+  --np-rose: #E11D48;
+  --np-rose-soft: rgba(225, 29, 72, 0.1);
+  --np-violet: #7C3AED;
+  --np-violet-soft: rgba(124, 58, 237, 0.1);
+  --np-grid: rgba(15, 23, 42, 0.055);
+  --np-grid-dot: rgba(15, 23, 42, 0.16);
+  --np-terminal-bg: #0F172A;
+  --np-terminal-text: #E2E8F0;
+
+  color-scheme: light;
 }
 
 .nextgen-lab .font-mono {
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 
 .nextgen-lab input[type="range"] {
-  accent-color: var(--ng-primary);
+  accent-color: var(--np-accent);
 }
 
 .nextgen-lab :focus-visible {
-  outline: 2px solid var(--ng-primary);
+  outline: 2px solid var(--np-accent);
   outline-offset: 2px;
 }
 
+.nextgen-lab ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
 .nextgen-lab ::-webkit-scrollbar-track {
-  background: #ECEFF4;
+  background: var(--np-shell);
 }
 
 .nextgen-lab ::-webkit-scrollbar-thumb {
-  background: #C4CCD9;
+  background: var(--np-border-strong);
   border-radius: 4px;
 }
 
 .nextgen-lab ::-webkit-scrollbar-thumb:hover {
-  background: #9AA5B8;
+  background: var(--np-muted);
 }
 
-/* Next-Gen panel & control utilities */
-.ng-panel {
-  background-color: var(--ng-card);
-  border: 1px solid var(--ng-border);
-  border-radius: var(--ng-radius-panel);
+/* Blueprint dot-grid surface for Topology & Lab Canvases */
+.np-blueprint-grid {
+  background-color: var(--np-bg);
+  background-image:
+    radial-gradient(circle, var(--np-grid-dot) 1px, transparent 1px),
+    linear-gradient(to right, var(--np-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--np-grid) 1px, transparent 1px);
+  background-size: 24px 24px, 48px 48px, 48px 48px;
 }
 
-.ng-subpanel {
-  background-color: var(--ng-surface);
-  border: 1px solid var(--ng-border);
+.np-panel {
+  background-color: var(--np-panel);
+  border: 1px solid var(--np-border);
+  border-radius: 10px;
+}
+
+.np-elevated {
+  background-color: var(--np-elevated);
+  border: 1px solid var(--np-border);
   border-radius: 8px;
 }
 
-/* Subtle non-glow transit link motion */
+/* Splash Screen Choreography (2.8s entrance) */
+@keyframes np-splash-ring {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes np-splash-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes np-splash-data {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(220px);
+    opacity: 0;
+  }
+}
+
+@keyframes np-splash-ack {
+  0% {
+    transform: translateX(220px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+}
+
+.np-splash-ring {
+  animation: np-splash-ring 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.np-splash-enter {
+  animation: np-splash-enter 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.np-splash-data {
+  animation: np-splash-data 1.45s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.np-splash-ack {
+  animation: np-splash-ack 1.45s cubic-bezier(0.45, 0, 0.55, 1) 0.55s infinite;
+}
+
+/* Subtle transit lane motion */
 @keyframes ng-lane-fwd {
   from {
     background-position: 0 0;
@@ -145,12 +268,14 @@ input[type="range"] {
   }
 }
 
-@keyframes ng-cursor-blink {
-  0%, 49% {
-    opacity: 1;
+@keyframes ng-spark-flash {
+  0%, 100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.95);
   }
-  50%, 100% {
-    opacity: 0;
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.12);
   }
 }
 
@@ -159,8 +284,8 @@ input[type="range"] {
     90deg,
     transparent 0px,
     transparent 12px,
-    rgba(47, 91, 234, 0.22) 12px,
-    rgba(47, 91, 234, 0.22) 18px,
+    rgba(59, 130, 246, 0.32) 12px,
+    rgba(59, 130, 246, 0.32) 18px,
     transparent 18px,
     transparent 32px
   );
@@ -176,8 +301,8 @@ input[type="range"] {
     90deg,
     transparent 0px,
     transparent 12px,
-    rgba(15, 143, 128, 0.22) 12px,
-    rgba(15, 143, 128, 0.22) 18px,
+    rgba(16, 185, 129, 0.32) 12px,
+    rgba(16, 185, 129, 0.32) 18px,
     transparent 18px,
     transparent 32px
   );
@@ -192,15 +317,19 @@ input[type="range"] {
   animation: ng-drop-ring 0.85s ease-out infinite;
 }
 
-.ng-cursor-blink {
-  animation: ng-cursor-blink 1s step-end infinite;
+.ng-spark-flash {
+  animation: ng-spark-flash 0.55s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ng-lane-fwd.is-playing,
   .ng-lane-rev.is-playing,
   .ng-drop-ring,
-  .ng-cursor-blink {
+  .ng-spark-flash,
+  .np-splash-ring,
+  .np-splash-enter,
+  .np-splash-data,
+  .np-splash-ack {
     animation: none;
   }
 

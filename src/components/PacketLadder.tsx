@@ -12,6 +12,7 @@ interface PacketLadderProps {
   selectedFlightId: string | null;
   onSelectFlight: (flight: FlightPacket) => void;
   uiMode?: UiMode;
+  theme?: 'dark' | 'light';
 }
 
 const LEFT_X = 110;
@@ -27,8 +28,10 @@ export function PacketLadder({
   selectedFlightId,
   onSelectFlight,
   uiMode = 'legacy',
+  theme = 'light',
 }: PacketLadderProps) {
   const isNextGen = uiMode === 'nextgen';
+  const ngDark = isNextGen && theme === 'dark';
   const safeTotal = Math.max(100, totalTimeMs);
   // Scale vertically so packets stay legible even on long simulations
   const pxPerMs = useMemo(() => {
@@ -53,7 +56,7 @@ export function PacketLadder({
     <div
       className={
         isNextGen
-          ? 'bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden flex flex-col'
+          ? 'bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden flex flex-col'
           : 'bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden flex flex-col'
       }
     >
@@ -61,44 +64,44 @@ export function PacketLadder({
       <div
         className={
           isNextGen
-            ? 'px-4 py-3 bg-[#F6F7F9] border-b border-[#E2E6ED] flex flex-wrap items-center justify-between gap-2'
+            ? 'px-4 py-2.5 bg-[var(--np-shell)] border-b border-[var(--np-border)] flex flex-wrap items-center justify-between gap-2'
             : 'px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2'
         }
       >
         <div
           className={
             isNextGen
-              ? 'flex items-center gap-3 text-xs font-semibold text-[#0F1F3D]'
+              ? 'flex items-center gap-3 text-xs font-semibold text-[var(--np-text)]'
               : 'flex items-center gap-3 text-[11px] font-semibold text-slate-700'
           }
         >
           <span className="inline-flex items-center gap-1.5">
-            <Monitor className={isNextGen ? 'w-4 h-4 text-[#2F5BEA]' : 'w-3.5 h-3.5 text-slate-600'} /> Sender
+            <Monitor className={isNextGen ? 'w-4 h-4 text-[var(--np-accent)]' : 'w-3.5 h-3.5 text-slate-600'} /> Sender
           </span>
-          <span className="text-slate-300">↔</span>
+          <span className={isNextGen ? 'text-[var(--np-muted)]' : 'text-slate-300'}>↔</span>
           <span className="inline-flex items-center gap-1.5">
-            <Server className={isNextGen ? 'w-4 h-4 text-[#0F8F80]' : 'w-3.5 h-3.5 text-slate-600'} /> Receiver
+            <Server className={isNextGen ? 'w-4 h-4 text-[var(--np-emerald)]' : 'w-3.5 h-3.5 text-slate-600'} /> Receiver
           </span>
         </div>
 
         <div
           className={
             isNextGen
-              ? 'flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[#566178]'
+              ? 'flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-[var(--np-muted)]'
               : 'flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-slate-600'
           }
         >
-          <Swatch color={isNextGen ? 'bg-[#2F5BEA]' : 'bg-blue-600'} label="Data" />
-          <Swatch color={isNextGen ? 'bg-[#0F1F3D]' : 'bg-indigo-600'} label="SYN/FIN" />
-          <Swatch color={isNextGen ? 'bg-[#0F8F80]' : 'bg-emerald-600'} label="ACK" />
-          <Swatch color={isNextGen ? 'bg-[#A86A12]' : 'bg-amber-500'} label="NAK" />
-          <Swatch color={isNextGen ? 'bg-[#C9364F]' : 'bg-orange-500'} label="Corrupted" />
-          <Swatch color={isNextGen ? 'bg-[#9E1F35]' : 'bg-rose-600'} label="Dropped / Timeout" />
+          <Swatch color={isNextGen ? 'bg-[var(--np-accent)]' : 'bg-blue-600'} label="Data" />
+          <Swatch color={isNextGen ? 'bg-[var(--np-violet)]' : 'bg-indigo-600'} label="SYN/FIN" />
+          <Swatch color={isNextGen ? 'bg-[var(--np-emerald)]' : 'bg-emerald-600'} label="ACK" />
+          <Swatch color={isNextGen ? 'bg-[var(--np-amber)]' : 'bg-amber-500'} label="NAK" />
+          <Swatch color={isNextGen ? 'bg-orange-500' : 'bg-orange-500'} label="Corrupted" />
+          <Swatch color={isNextGen ? 'bg-[var(--np-rose)]' : 'bg-rose-600'} label="Dropped / Timeout" />
         </div>
       </div>
 
       {/* Scrollable SVG swimlane */}
-      <div className="overflow-auto max-h-[540px] bg-slate-50/40 relative">
+      <div className={isNextGen ? 'overflow-auto max-h-[540px] bg-[var(--np-bg)] relative' : 'overflow-auto max-h-[540px] bg-slate-50/40 relative'}>
         <svg
           viewBox={`0 0 ${VIEW_WIDTH} ${svgHeight}`}
           className="w-full min-w-[580px] block"
@@ -131,8 +134,8 @@ export function PacketLadder({
             y={TOP_PAD - 8}
             width={RIGHT_X - LEFT_X}
             height={svgHeight - TOP_PAD}
-            fill="#f1f5f9"
-            opacity="0.45"
+            fill={ngDark ? '#0D1525' : '#f1f5f9'}
+            opacity={ngDark ? '0.65' : '0.45'}
           />
 
           {/* Time grid ticks */}
@@ -146,7 +149,7 @@ export function PacketLadder({
                   y1={y}
                   x2={RIGHT_X + 8}
                   y2={y}
-                  stroke="#e2e8f0"
+                  stroke={ngDark ? '#1E293B' : '#e2e8f0'}
                   strokeWidth="1"
                   strokeDasharray="3 4"
                 />
@@ -154,7 +157,7 @@ export function PacketLadder({
                   x={LEFT_X - 16}
                   y={y + 3}
                   textAnchor="end"
-                  className="fill-slate-400"
+                  fill={ngDark ? '#91A0B5' : '#94a3b8'}
                   fontSize="10"
                   fontFamily="JetBrains Mono, monospace"
                 >
@@ -165,18 +168,18 @@ export function PacketLadder({
           })}
 
           {/* Sender / Receiver Headers */}
-          <rect x={LEFT_X - 52} y={8} width={104} height={24} rx={5} fill="#0f172a" />
+          <rect x={LEFT_X - 52} y={8} width={104} height={24} rx={5} fill={ngDark ? '#19263A' : '#0f172a'} stroke={ngDark ? '#3B82F6' : 'none'} strokeWidth={ngDark ? 1 : 0} />
           <text x={LEFT_X} y={24} textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="600">
             SENDER HOST
           </text>
-          <rect x={RIGHT_X - 58} y={8} width={116} height={24} rx={5} fill="#0f172a" />
+          <rect x={RIGHT_X - 58} y={8} width={116} height={24} rx={5} fill={ngDark ? '#19263A' : '#0f172a'} stroke={ngDark ? '#10B981' : 'none'} strokeWidth={ngDark ? 1 : 0} />
           <text x={RIGHT_X} y={24} textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="600">
             RECEIVER HOST
           </text>
 
           {/* Lifelines */}
-          <line x1={LEFT_X} y1={32} x2={LEFT_X} y2={svgHeight - 18} stroke="#334155" strokeWidth="2.5" />
-          <line x1={RIGHT_X} y1={32} x2={RIGHT_X} y2={svgHeight - 18} stroke="#334155" strokeWidth="2.5" />
+          <line x1={LEFT_X} y1={32} x2={LEFT_X} y2={svgHeight - 18} stroke={ngDark ? '#475569' : '#334155'} strokeWidth="2.5" />
+          <line x1={RIGHT_X} y1={32} x2={RIGHT_X} y2={svgHeight - 18} stroke={ngDark ? '#475569' : '#334155'} strokeWidth="2.5" />
 
           {/* Current playhead horizontal marker */}
           {currentTimeMs > 0 && currentTimeMs <= safeTotal + 20 && (
@@ -234,29 +237,29 @@ export function PacketLadder({
             const curY = y1 + (y2Full - y1) * frac;
             const reachedEnd = currentTimeMs >= endTime;
 
-            let stroke = '#2563eb';
+            let stroke = ngDark ? '#60A5FA' : '#2563eb';
             let marker = 'url(#arr-blue)';
-            let labelFill = '#1e40af';
+            let labelFill = ngDark ? '#93C5FD' : '#1e40af';
             if (flight.isCorrupted) {
-              stroke = '#ea580c';
+              stroke = '#fb923c';
               marker = 'url(#arr-orange)';
-              labelFill = '#c2410c';
+              labelFill = ngDark ? '#FDBA74' : '#c2410c';
             } else if (flight.outcome === 'LOST') {
-              stroke = '#e11d48';
+              stroke = ngDark ? '#FB7185' : '#e11d48';
               marker = 'url(#arr-rose)';
-              labelFill = '#be123c';
+              labelFill = ngDark ? '#FDA4AF' : '#be123c';
             } else if (flight.kind === 'SYN' || flight.kind === 'SYN-ACK' || flight.kind === 'FIN' || flight.kind === 'FIN-ACK') {
-              stroke = '#4f46e5';
+              stroke = ngDark ? '#A78BFA' : '#4f46e5';
               marker = 'url(#arr-indigo)';
-              labelFill = '#3730a3';
+              labelFill = ngDark ? '#C4B5FD' : '#3730a3';
             } else if (flight.kind === 'NAK') {
-              stroke = '#d97706';
+              stroke = ngDark ? '#FBBF24' : '#d97706';
               marker = 'url(#arr-amber)';
-              labelFill = '#b45309';
+              labelFill = ngDark ? '#FDE68A' : '#b45309';
             } else if (flight.kind === 'ACK' || flight.kind === 'WINDOW_UPDATE') {
-              stroke = '#059669';
+              stroke = ngDark ? '#34D399' : '#059669';
               marker = 'url(#arr-emerald)';
-              labelFill = '#047857';
+              labelFill = ngDark ? '#6EE7B7' : '#047857';
             }
 
             const midX = (x1 + curX) / 2;

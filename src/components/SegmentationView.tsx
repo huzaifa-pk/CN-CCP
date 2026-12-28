@@ -34,53 +34,53 @@ export function SegmentationView({ result, uiMode = 'legacy' }: SegmentationView
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden">
-            <div className="bg-[#0F1F3D] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden">
+            <div className="bg-[var(--np-shell)] text-[var(--np-text)] border-b border-[var(--np-border)] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#7C9BFF]" aria-hidden="true" />
+                <Layers className="w-4 h-4 text-[var(--np-accent)]" aria-hidden="true" />
                 Original Application Payload
               </span>
-              <span className="text-xs font-mono text-[#CBD5E1]">
+              <span className="text-xs font-mono text-[var(--np-muted)]">
                 {result.originalPayloadBytes} B → {result.segments.length} segs (MSS {result.config.segmentSizeBytes} B)
               </span>
             </div>
             <div className="p-4">
-              <pre className="text-xs font-mono bg-[#F6F7F9] border border-[#E2E6ED] rounded-[8px] p-3 max-h-40 overflow-auto whitespace-pre-wrap break-all text-[#0F1F3D]">
+              <pre className="text-xs font-mono bg-[var(--np-elevated)] border border-[var(--np-border)] rounded-[8px] p-3 max-h-40 overflow-auto whitespace-pre-wrap break-all text-[var(--np-text)]">
                 {result.originalPayloadText}
               </pre>
             </div>
           </div>
 
-          <div className="bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden">
-            <div className="bg-[#0F1F3D] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden">
+            <div className="bg-[var(--np-shell)] text-[var(--np-text)] border-b border-[var(--np-border)] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold flex items-center gap-2">
-                <Cpu className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+                <Cpu className="w-4 h-4 text-[var(--np-emerald)]" aria-hidden="true" />
                 Receiver Reassembled Output
               </span>
               {result.metrics.integrityMatch ? (
-                <span className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-[6px] bg-[#0F8F80]/25 text-[#9FE6DC] border border-[#0F8F80]/50">
+                <span className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-[6px] bg-[var(--np-emerald-soft)] text-[var(--np-emerald)] border border-[var(--np-emerald)]/40">
                   <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> EXACT MATCH
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-[6px] bg-[#C9364F]/25 text-[#F9BDC8] border border-[#C9364F]/60">
+                <span className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-[6px] bg-[var(--np-rose-soft)] text-[var(--np-rose)] border border-[var(--np-rose)]/40">
                   <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" /> INCOMPLETE / CORRUPT
                 </span>
               )}
             </div>
             <div className="p-4">
-              <pre className="text-xs font-mono bg-[#F6F7F9] border border-[#E2E6ED] rounded-[8px] p-3 max-h-40 overflow-auto whitespace-pre-wrap break-all text-[#0F1F3D]">
+              <pre className="text-xs font-mono bg-[var(--np-elevated)] border border-[var(--np-border)] rounded-[8px] p-3 max-h-40 overflow-auto whitespace-pre-wrap break-all text-[var(--np-text)]">
                 {result.reassembledOutput || '(No bytes delivered)'}
               </pre>
             </div>
           </div>
         </div>
 
-        <div className="bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden">
-          <div className="px-4 py-3 bg-[#F6F7F9] border-b border-[#E2E6ED] flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-bold text-[#0F1F3D]">
+        <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden">
+          <div className="px-4 py-3 bg-[var(--np-shell)] border-b border-[var(--np-border)] flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-[var(--np-text)]">
               Receiver Demultiplexing &amp; Application Sockets
             </h3>
-            <span className="text-xs font-mono text-[#566178]">
+            <span className="text-xs font-mono text-[var(--np-muted)]">
               {result.config.multiSocketDemo
                 ? 'Multi-Socket (8080 / 9090 / 53)'
                 : `Single Socket (Port ${result.config.destinationPort})`}
@@ -93,29 +93,29 @@ export function SegmentationView({ result, uiMode = 'legacy' }: SegmentationView
                 key={sock.port}
                 className={`rounded-[10px] border p-3.5 ${
                   sock.complete
-                    ? 'border-[#A8DBD5] bg-[#E9F6F4]'
-                    : 'border-[#EBD19E] bg-[#FDF5E6]'
+                    ? 'border-[var(--np-emerald)]/40 bg-[var(--np-emerald-soft)]'
+                    : 'border-[var(--np-amber)]/40 bg-[var(--np-amber-soft)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-bold text-[#0F1F3D]">{sock.socketName}</div>
-                    <div className="text-xs font-mono text-[#566178]">Port {sock.port}</div>
+                    <div className="text-xs font-bold text-[var(--np-text)]">{sock.socketName}</div>
+                    <div className="text-xs font-mono text-[var(--np-muted)]">Port {sock.port}</div>
                   </div>
                   <span
-                    className={`px-2 py-0.5 rounded-[6px] text-xs font-mono font-bold border ${
+                    className={`px-2 py-0.5 rounded-[6px] text-xs font-mono font-bold border bg-[var(--np-panel)] ${
                       sock.complete
-                        ? 'bg-white text-[#0A685D] border-[#A8DBD5]'
-                        : 'bg-white text-[#7D4D09] border-[#EBD19E]'
+                        ? 'text-[var(--np-emerald)] border-[var(--np-emerald)]/40'
+                        : 'text-[var(--np-amber)] border-[var(--np-amber)]/40'
                     }`}
                   >
                     {sock.bytesDelivered}/{sock.expectedBytes} B
                   </span>
                 </div>
-                <div className="text-xs font-mono text-[#566178] mt-2">
+                <div className="text-xs font-mono text-[var(--np-muted)] mt-2">
                   Segments: [{sock.segmentIndices.join(', ') || 'none'}]
                 </div>
-                <pre className="mt-2 p-2.5 rounded-[8px] bg-white border border-[#E2E6ED] text-xs font-mono max-h-28 overflow-auto whitespace-pre-wrap break-all text-[#0F1F3D]">
+                <pre className="mt-2 p-2.5 rounded-[8px] bg-[var(--np-panel)] border border-[var(--np-border)] text-xs font-mono max-h-28 overflow-auto whitespace-pre-wrap break-all text-[var(--np-text)]">
                   {sock.reassembledText || '(No data routed to this socket)'}
                 </pre>
               </div>
@@ -124,12 +124,12 @@ export function SegmentationView({ result, uiMode = 'legacy' }: SegmentationView
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <div className="bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden">
-            <div className="px-4 py-3 bg-[#F6F7F9] border-b border-[#E2E6ED] flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold text-[#0F1F3D]">
+          <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden">
+            <div className="px-4 py-3 bg-[var(--np-shell)] border-b border-[var(--np-border)] flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-[var(--np-text)]">
                 Segmented Chunks ({result.segments.length})
               </h3>
-              <span className="text-xs text-[#566178]">Click a chunk to inspect checksum</span>
+              <span className="text-xs text-[var(--np-muted)]">Click a chunk to inspect checksum</span>
             </div>
             <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[400px] overflow-auto">
               {result.segments.map((s) => {
@@ -139,27 +139,27 @@ export function SegmentationView({ result, uiMode = 'legacy' }: SegmentationView
                     key={s.index}
                     type="button"
                     onClick={() => setSelectedSegIdx(s.index)}
-                    className={`text-left p-3 rounded-[8px] border transition-colors duration-150 cursor-pointer ${
+                    className={`text-left p-3 rounded-[8px] border transition-colors cursor-pointer ${
                       selected
-                        ? 'border-[#2F5BEA] bg-[#EEF2FE]'
-                        : 'border-[#E2E6ED] bg-white hover:bg-[#F6F7F9]'
+                        ? 'border-[var(--np-accent)] bg-[var(--np-accent-soft)]'
+                        : 'border-[var(--np-border)] bg-[var(--np-elevated)]/60 hover:bg-[var(--np-elevated)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                      <span className="font-bold text-[#0F1F3D]">SEG #{s.index}</span>
-                      <span className="px-1.5 py-0.5 rounded-[6px] bg-[#F6F7F9] border border-[#E2E6ED] text-[#566178]">
+                      <span className="font-bold text-[var(--np-text)]">SEG #{s.index}</span>
+                      <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--np-panel)] border border-[var(--np-border)] text-[var(--np-muted)]">
                         {s.payloadLength} B
                       </span>
                     </div>
-                    <div className="flex items-center gap-1 text-xs font-mono text-[#566178] mt-1">
+                    <div className="flex items-center gap-1 text-xs font-mono text-[var(--np-muted)] mt-1">
                       <span>:{s.srcPort}</span>
                       <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
-                      <span className="text-[#2F5BEA] font-semibold truncate">:{s.dstPort} ({s.socketName})</span>
+                      <span className="text-[var(--np-cyan)] font-semibold truncate">:{s.dstPort} ({s.socketName})</span>
                     </div>
-                    <div className="mt-1 text-xs font-mono text-[#0A685D] font-semibold">
+                    <div className="mt-1 text-xs font-mono text-[var(--np-emerald)] font-semibold">
                       Checksum: {s.checksumHex}
                     </div>
-                    <div className="mt-1 text-xs font-mono text-[#566178] truncate">
+                    <div className="mt-1 text-xs font-mono text-[var(--np-muted)] truncate">
                       "{s.payloadText.replace(/\n/g, '↵')}"
                     </div>
                   </button>
@@ -168,21 +168,21 @@ export function SegmentationView({ result, uiMode = 'legacy' }: SegmentationView
             </div>
           </div>
 
-          <div className="bg-white border border-[#E2E6ED] rounded-[10px] overflow-hidden">
-            <div className="bg-[#0F1F3D] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-[var(--np-panel)] border border-[var(--np-border)] rounded-[10px] overflow-hidden">
+            <div className="bg-[var(--np-shell)] text-[var(--np-text)] border-b border-[var(--np-border)] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold flex items-center gap-2">
-                <Hash className="w-4 h-4 text-[#F6D596]" aria-hidden="true" />
+                <Hash className="w-4 h-4 text-[var(--np-amber)]" aria-hidden="true" />
                 16-Bit 1's-Complement Checksum Math (Seg #{seg?.index ?? 0})
               </span>
-              <span className="text-xs font-mono text-[#9FE6DC] font-bold">
+              <span className="text-xs font-mono text-[var(--np-emerald)] font-bold">
                 {checksumBreakdown?.checksumHex ?? '—'}
               </span>
             </div>
             {checksumBreakdown && (
               <div className="p-4 space-y-3">
-                <div className="max-h-[260px] overflow-auto border border-[#E2E6ED] rounded-[8px]">
+                <div className="max-h-[260px] overflow-auto border border-[var(--np-border)] rounded-[8px]">
                   <table className="w-full text-left font-mono text-xs">
-                    <thead className="sticky top-0 bg-[#0F1F3D] text-white z-10">
+                    <thead className="sticky top-0 bg-[var(--np-shell)] text-[var(--np-muted)] border-b border-[var(--np-border)] z-10">
                       <tr>
                         <th className="px-2.5 py-2">Word #</th>
                         <th className="px-2.5 py-2">Bytes</th>
@@ -191,16 +191,16 @@ export function SegmentationView({ result, uiMode = 'legacy' }: SegmentationView
                         <th className="px-2.5 py-2">Carry</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E6ED]">
+                    <tbody className="divide-y divide-[var(--np-border)]">
                       {checksumBreakdown.words.map((w) => (
-                        <tr key={w.wordIndex} className={w.carryWrapped ? 'bg-[#FDF5E6]' : ''}>
-                          <td className="px-2.5 py-1.5 text-[#566178]">
+                        <tr key={w.wordIndex} className={w.carryWrapped ? 'bg-[var(--np-amber-soft)]' : ''}>
+                          <td className="px-2.5 py-1.5 text-[var(--np-muted)]">
                             {w.wordIndex} {w.wordIndex < 4 ? '(hdr)' : '(data)'}
                           </td>
-                          <td className="px-2.5 py-1.5 text-[#0F1F3D]">{w.bytePair}</td>
-                          <td className="px-2.5 py-1.5 font-semibold text-[#2F5BEA]">{w.wordHex}</td>
-                          <td className="px-2.5 py-1.5 font-semibold text-[#0F1F3D]">{w.runningSumHex}</td>
-                          <td className="px-2.5 py-1.5 text-[#7D4D09] font-bold">
+                          <td className="px-2.5 py-1.5 text-[var(--np-text)]">{w.bytePair}</td>
+                          <td className="px-2.5 py-1.5 font-semibold text-[var(--np-cyan)]">{w.wordHex}</td>
+                          <td className="px-2.5 py-1.5 font-semibold text-[var(--np-text)]">{w.runningSumHex}</td>
+                          <td className="px-2.5 py-1.5 text-[var(--np-amber)] font-bold">
                             {w.carryWrapped ? '+1 wrap' : '—'}
                           </td>
                         </tr>
@@ -210,17 +210,17 @@ export function SegmentationView({ result, uiMode = 'legacy' }: SegmentationView
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-                  <div className="p-2.5 rounded-[8px] bg-[#F6F7F9] border border-[#E2E6ED]">
-                    <div className="text-xs text-[#566178]">Folded Sum</div>
-                    <div className="font-bold text-[#0F1F3D] mt-0.5">{checksumBreakdown.foldedSumHex}</div>
+                  <div className="p-2.5 rounded-[8px] bg-[var(--np-elevated)] border border-[var(--np-border)]">
+                    <div className="text-[11px] text-[var(--np-muted)]">Folded Sum</div>
+                    <div className="font-bold text-[var(--np-text)] mt-0.5">{checksumBreakdown.foldedSumHex}</div>
                   </div>
-                  <div className="p-2.5 rounded-[8px] bg-[#EEF2FE] border border-[#C7D7FE]">
-                    <div className="text-xs text-[#1E3A8A]">~Sum (Checksum)</div>
-                    <div className="font-bold text-[#0F1F3D] mt-0.5">{checksumBreakdown.checksumHex}</div>
+                  <div className="p-2.5 rounded-[8px] bg-[var(--np-accent-soft)] border border-[var(--np-accent)]/40">
+                    <div className="text-[11px] text-[var(--np-accent)]">~Sum (Checksum)</div>
+                    <div className="font-bold text-[var(--np-text)] mt-0.5">{checksumBreakdown.checksumHex}</div>
                   </div>
-                  <div className="p-2.5 rounded-[8px] bg-[#E9F6F4] border border-[#A8DBD5]">
-                    <div className="text-xs text-[#0A685D]">Sum + Checksum</div>
-                    <div className="font-bold text-[#0A685D] mt-0.5">{checksumBreakdown.verificationSumHex}</div>
+                  <div className="p-2.5 rounded-[8px] bg-[var(--np-emerald-soft)] border border-[var(--np-emerald)]/40">
+                    <div className="text-[11px] text-[var(--np-emerald)]">Sum + Checksum</div>
+                    <div className="font-bold text-[var(--np-emerald)] mt-0.5">{checksumBreakdown.verificationSumHex}</div>
                   </div>
                 </div>
               </div>

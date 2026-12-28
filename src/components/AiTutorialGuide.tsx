@@ -36,7 +36,7 @@ function renderSimpleMarkdown(text: string) {
   return parts.map((chunk, i) => {
     if (chunk.startsWith('**') && chunk.endsWith('**')) {
       return (
-        <strong key={i} className="font-semibold text-[#0F1F3D]">
+        <strong key={i} className="font-semibold text-[var(--np-text)]">
           {chunk.slice(2, -2)}
         </strong>
       );
@@ -45,7 +45,7 @@ function renderSimpleMarkdown(text: string) {
       return (
         <code
           key={i}
-          className="px-1 py-0.5 rounded-[4px] bg-[#F6F7F9] border border-[#E2E6ED] text-[#0F1F3D] font-mono text-xs"
+          className="px-1 py-0.5 rounded-[4px] bg-[var(--np-elevated)] border border-[var(--np-border)] text-[var(--np-cyan)] font-mono text-xs"
         >
           {chunk.slice(1, -1)}
         </code>
@@ -207,22 +207,22 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
             role="dialog"
             aria-modal="true"
             aria-label="AI Tutorial Guide"
-            className="fixed inset-y-0 right-0 z-50 w-full max-w-[440px] flex flex-col bg-white border-l border-[#E2E6ED]"
+            className="fixed inset-y-0 right-0 z-50 w-full max-w-[440px] flex flex-col bg-[var(--np-panel)] border-l border-[var(--np-border-strong)] shadow-2xl"
           >
             {/* Header */}
-            <div className="px-4 py-3 bg-[#0F1F3D] text-white flex items-center justify-between gap-3 border-b border-white/10">
+            <div className="px-4 py-3 bg-[var(--np-shell)] text-[var(--np-text)] flex items-center justify-between gap-3 border-b border-[var(--np-border)]">
               <div className="flex items-center gap-2.5 min-w-0">
-                <img src="/netproto-mark.svg" alt="" className="w-8 h-8 rounded-[6px] shrink-0" />
+                <img src="/netproto-logo.png" alt="" className="w-8 h-8 rounded-[6px] shrink-0 border border-[var(--np-border)]" />
                 <div className="min-w-0">
                   <div className="text-sm font-bold leading-tight flex flex-wrap items-center gap-2">
                     <span>AI Tutorial Guide</span>
                     <span
-                      className={`px-2 py-0.5 rounded-[6px] text-xs font-mono font-semibold border ${
+                      className={`px-2 py-0.5 rounded-[6px] text-[11px] font-mono font-semibold border ${
                         runtimeMode === 'gemini'
-                          ? 'bg-[#0F8F80]/25 text-[#9FE6DC] border-[#0F8F80]/50'
+                          ? 'bg-[var(--np-emerald-soft)] text-[var(--np-emerald)] border-[var(--np-emerald)]/40'
                           : runtimeMode === 'checking'
-                          ? 'bg-white/10 text-[#CBD5E1] border-white/20'
-                          : 'bg-[#A86A12]/25 text-[#F6D596] border-[#A86A12]/60'
+                          ? 'bg-[var(--np-elevated)] text-[var(--np-muted)] border-[var(--np-border)]'
+                          : 'bg-[var(--np-amber-soft)] text-[var(--np-amber)] border-[var(--np-amber)]/40'
                       }`}
                     >
                       {runtimeMode === 'checking'
@@ -232,7 +232,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                         : 'Offline Tour'}
                     </span>
                   </div>
-                  <p className="text-xs text-[#A9B7CF] mt-0.5 truncate">
+                  <p className="text-xs text-[var(--np-muted)] mt-0.5 truncate">
                     Controls presets, playback, and telemetry
                   </p>
                 </div>
@@ -240,7 +240,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-[6px] text-[#CBD5E1] hover:text-white hover:bg-white/10 cursor-pointer transition-colors duration-150"
+                className="p-1.5 rounded-[6px] text-[var(--np-muted)] hover:text-[var(--np-text)] hover:bg-[var(--np-elevated)] cursor-pointer transition-colors"
                 title="Close (Esc)"
                 aria-label="Close AI Tutorial Guide"
               >
@@ -249,10 +249,10 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
             </div>
 
             {/* Guided Tour Step Card */}
-            <div className="p-4 bg-[#F6F7F9] border-b border-[#E2E6ED] space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono text-[#566178]">
-                <span className="inline-flex items-center gap-1.5 font-bold text-[#0F1F3D]">
-                  <Compass className="w-4 h-4 text-[#2F5BEA]" aria-hidden="true" />
+            <div className="p-4 bg-[var(--np-shell)] border-b border-[var(--np-border)] space-y-2">
+              <div className="flex items-center justify-between text-xs font-mono text-[var(--np-muted)]">
+                <span className="inline-flex items-center gap-1.5 font-bold text-[var(--np-text)]">
+                  <Compass className="w-4 h-4 text-[var(--np-accent)]" aria-hidden="true" />
                   Guided Tour
                 </span>
                 <span>
@@ -262,10 +262,10 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
 
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#0F1F3D]">{currentLesson.title}</div>
-                  <div className="text-xs text-[#566178] mt-0.5">{currentLesson.subtitle}</div>
+                  <div className="text-xs font-bold text-[var(--np-text)]">{currentLesson.title}</div>
+                  <div className="text-xs text-[var(--np-muted)] mt-0.5">{currentLesson.subtitle}</div>
                 </div>
-                <span className="px-2 py-0.5 rounded-[6px] bg-white border border-[#E2E6ED] text-xs font-mono font-semibold text-[#0F1F3D] shrink-0">
+                <span className="px-2 py-0.5 rounded-[6px] bg-[var(--np-elevated)] border border-[var(--np-border)] text-xs font-mono font-semibold text-[var(--np-cyan)] shrink-0">
                   {currentLesson.badge}
                 </span>
               </div>
@@ -274,7 +274,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                 <button
                   type="button"
                   onClick={() => launchLesson((lessonIdx - 1 + GUIDED_LESSONS.length) % GUIDED_LESSONS.length)}
-                  className="p-2 rounded-[6px] bg-white border border-[#E2E6ED] text-[#0F1F3D] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
+                  className="p-2 rounded-[6px] bg-[var(--np-elevated)] border border-[var(--np-border)] text-[var(--np-text)] hover:border-[var(--np-accent)] cursor-pointer"
                   title="Previous lesson"
                   aria-label="Previous lesson"
                 >
@@ -283,7 +283,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                 <button
                   type="button"
                   onClick={() => launchLesson(lessonIdx)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-[6px] bg-[#2F5BEA] hover:bg-[#2349CC] text-white text-xs font-semibold cursor-pointer transition-colors duration-150"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-[6px] bg-[var(--np-accent)] hover:brightness-110 text-white text-xs font-semibold cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Run Lesson Live</span>
@@ -291,7 +291,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                 <button
                   type="button"
                   onClick={() => launchLesson((lessonIdx + 1) % GUIDED_LESSONS.length)}
-                  className="p-2 rounded-[6px] bg-white border border-[#E2E6ED] text-[#0F1F3D] hover:bg-[#ECEFF4] cursor-pointer transition-colors duration-150"
+                  className="p-2 rounded-[6px] bg-[var(--np-elevated)] border border-[var(--np-border)] text-[var(--np-text)] hover:border-[var(--np-accent)] cursor-pointer"
                   title="Next lesson"
                   aria-label="Next lesson"
                 >
@@ -301,13 +301,13 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
             </div>
 
             {fallbackNotice && (
-              <div className="px-4 py-2 bg-[#FDF5E6] border-b border-[#EBD19E] text-xs text-[#7D4D09]">
+              <div className="px-4 py-2 bg-[var(--np-amber-soft)] border-b border-[var(--np-amber)]/30 text-xs text-[var(--np-amber)]">
                 {fallbackNotice}
               </div>
             )}
 
             {/* Messages */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-white">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-[var(--np-bg)]">
               {messages.map((msg) => (
                 <div
                   key={msg.id}
@@ -318,7 +318,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                       {msg.actions.map((act, i) => (
                         <span
                           key={i}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#EEF2FE] border border-[#C7D7FE] text-xs font-mono text-[#1E3A8A]"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[var(--np-accent-soft)] border border-[var(--np-accent)]/35 text-[11px] font-mono text-[var(--np-cyan)]"
                         >
                           <Wrench className="w-3 h-3" aria-hidden="true" />
                           {act.summary}
@@ -330,13 +330,13 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                   <div
                     className={`max-w-[92%] rounded-[10px] px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${
                       msg.role === 'user'
-                        ? 'bg-[#0F1F3D] text-white'
-                        : 'bg-[#F6F7F9] border border-[#E2E6ED] text-[#0F1F3D]'
+                        ? 'bg-[var(--np-accent)] text-white'
+                        : 'bg-[var(--np-panel)] border border-[var(--np-border)] text-[var(--np-text)]'
                     }`}
                   >
                     {msg.role === 'user' ? msg.content : renderSimpleMarkdown(msg.content)}
                   </div>
-                  <span className="text-xs font-mono text-[#566178] mt-1 px-0.5">
+                  <span className="text-[11px] font-mono text-[var(--np-muted)] mt-1 px-0.5">
                     {msg.role === 'user' ? 'You' : msg.mode === 'gemini' ? 'Gemini' : 'Guided Tour'} · {msg.timestamp}
                   </span>
                 </div>
@@ -344,7 +344,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
 
               {loading && (
                 <div className="flex items-start">
-                  <div className="px-3.5 py-2.5 rounded-[10px] bg-[#F6F7F9] border border-[#E2E6ED] text-xs font-mono text-[#566178]">
+                  <div className="px-3.5 py-2.5 rounded-[10px] bg-[var(--np-panel)] border border-[var(--np-border)] text-xs font-mono text-[var(--np-muted)]">
                     Checking telemetry and preparing response…
                   </div>
                 </div>
@@ -352,7 +352,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
             </div>
 
             {/* Composer */}
-            <div className="p-4 border-t border-[#E2E6ED] bg-[#F6F7F9] space-y-2.5">
+            <div className="p-4 border-t border-[var(--np-border)] bg-[var(--np-shell)] space-y-2.5">
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_PROMPTS.map((prompt) => (
                   <button
@@ -360,7 +360,7 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                     type="button"
                     disabled={loading}
                     onClick={() => submitPrompt(prompt)}
-                    className="text-xs px-2.5 py-1 rounded-[6px] bg-white hover:bg-[#EEF2FE] hover:border-[#2F5BEA] border border-[#E2E6ED] text-[#0F1F3D] transition-colors duration-150 cursor-pointer disabled:opacity-50"
+                    className="text-[11px] px-2.5 py-1 rounded-[6px] bg-[var(--np-panel)] hover:bg-[var(--np-elevated)] hover:border-[var(--np-accent)] border border-[var(--np-border)] text-[var(--np-text)] transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {prompt}
                   </button>
@@ -379,12 +379,12 @@ export function AiTutorialGuide({ isOpen, onClose, onOpen, handlers }: AiTutoria
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask about GBN, TCP Slow Start, checksums…"
-                  className="flex-1 rounded-[6px] border border-[#E2E6ED] bg-white px-3 py-2 text-xs text-[#0F1F3D]"
+                  className="flex-1 rounded-[6px] border border-[var(--np-border)] bg-[var(--np-panel)] px-3 py-2 text-xs text-[var(--np-text)] placeholder:text-[var(--np-muted)]"
                 />
                 <button
                   type="submit"
                   disabled={loading || !input.trim()}
-                  className="p-2 rounded-[6px] bg-[#2F5BEA] hover:bg-[#2349CC] text-white disabled:opacity-40 cursor-pointer shrink-0 transition-colors duration-150"
+                  className="p-2 rounded-[6px] bg-[var(--np-accent)] hover:brightness-110 text-white disabled:opacity-40 cursor-pointer shrink-0"
                   title="Send message"
                   aria-label="Send message"
                 >

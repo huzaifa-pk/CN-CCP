@@ -18,12 +18,17 @@ import { ConfigPanel } from './components/ConfigPanel.tsx';
 import { EventLog } from './components/EventLog.tsx';
 import { Header, type UiMode, type WorkspaceTab } from './components/Header.tsx';
 import { HeaderInspector } from './components/HeaderInspector.tsx';
-import { LivePacketTransit } from './components/LivePacketTransit.tsx';
 import { MetricsComparison } from './components/MetricsComparison.tsx';
 import { PacketLadder } from './components/PacketLadder.tsx';
 import { PlaybackControls } from './components/PlaybackControls.tsx';
 import { SegmentationView } from './components/SegmentationView.tsx';
 import { TelemetryStrip } from './components/TelemetryStrip.tsx';
+import { NextGenHeader, type NextGenTheme, type NextGenWorkspace } from './components/nextgen/NextGenHeader.tsx';
+import { NextGenSplash } from './components/nextgen/NextGenSplash.tsx';
+import { ProtocolExplorer, type ExplorerModalView } from './components/nextgen/ProtocolExplorer.tsx';
+import type { ExplorerDiagramView } from './components/nextgen/IsometricTopologyCanvas.tsx';
+import { LabSimulator } from './components/nextgen/LabSimulator.tsx';
+import type { LabDeviceModelId } from './components/nextgen/labTypes.ts';
 import {
   buildStateSnapshot,
   type ConfigureSimArgs,
@@ -32,6 +37,26 @@ import {
 import { deleteSavedRun, loadSavedRuns, saveSimulationRun } from './lib/storage.ts';
 
 const UI_MODE_STORAGE_KEY = 'netproto_ui_mode';
+const NG_THEME_STORAGE_KEY = 'netproto_nextgen_theme';
+
+function resolveInitialNextGenTheme(): NextGenTheme {
+  try {
+    const stored = localStorage.getItem(NG_THEME_STORAGE_KEY);
+    if (stored === 'light' || stored === 'dark') return stored;
+  } catch {
+    // ignore storage errors
+  }
+  return 'dark';
+}
+
+const LAB_SHORTCUT_TO_MODEL: Record<string, LabDeviceModelId> = {
+  'PC (Host)': 'pc',
+  'Web Server (:8080)': 'web-server',
+  'DNS Server (:53)': 'dns-server',
+  'Switch 2960-24TT': 'switch-2960',
+  'Router ISR-4331': 'router-4331',
+  'WAN Impairment Cloud': 'wan-cloud',
+};
 
 function resolveInitialUiMode(): UiMode {
   try {
@@ -60,7 +85,18 @@ function findEventIndexAtTime(events: PacketEvent[], timeMs: number): number {
 export default function App() {
   const [uiMode, setUiMode] = useState<UiMode>(resolveInitialUiMode);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
-  const [mobileConfigOpen, setMobileConfigOpen] = useState(false);
+
+  // Next-Gen Lab workspace state (never touches Classic/Legacy UI)
+  const [ngWorkspace, setNgWorkspace] = useState<NextGenWorkspace>('explorer');
+  const [ngTheme, setNgTheme] = useState<NextGenTheme>(resolveInitialNextGenTheme);
+  const [showSplash, setShowSplash] = useState<boolean>(() => resolveInitialUiMode() === 'nextgen');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [diagramExpanded, setDiagramExpanded] = useState(false);
+  const [diagramView, setDiagramView] = useState<ExplorerDiagramView>('network');
+  const [explorerModal, setExplorerModal] = useState<ExplorerModalView>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pendingLabModel, setPendingLabModel] = useState<LabDeviceModelId | null>(null);
 
   const [config, setConfig] = useState<SimulationConfig>(DEFAULT_CONFIG);
   const [activePreset, setActivePreset] = useState<PresetId | null>('NORMAL');
@@ -123,15 +159,6 @@ export default function App() {
   }, [result.id, result.metrics.completionTimeMs]);
 
   useEffect(() => {
-    if (!mobileConfigOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileConfigOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileConfigOpen]);
-
-  useEffect(() => {
     if (!isPlaying) return;
     let rafId = 0;
     let prevTs = performance.now();
@@ -189,7 +216,24 @@ export default function App() {
       }
       if (next === 'legacy') {
         setAiDrawerOpen(false);
-        setMobileConfigOpen(false);
+        setShowSplash(false);
+        setPaletteOpen(false);
+        setShortcutsOpen(false);
+        setExplorerModal(null);
+      } else {
+        setShowSplash(true);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleToggleNgTheme = useCallback(() => {
+    setNgTheme((prev) => {
+      const next: NextGenTheme = prev === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem(NG_THEME_STORAGE_KEY, next);
+      } catch {
+        // ignore storage errors
       }
       return next;
     });
@@ -223,12 +267,6 @@ export default function App() {
       setIsPlaying(true);
     }
   }, [isPlaying, currentTimeMs, totalTimeMs]);
-
-  const handlePlayFromStart = useCallback(() => {
-    setActiveTab('SIMULATOR');
-    setCurrentTimeMs(0);
-    setIsPlaying(true);
-  }, []);
 
   const handleStepForward = useCallback(() => {
     setIsPlaying(false);
@@ -392,14 +430,173 @@ export default function App() {
 
   const isNextGen = uiMode === 'nextgen';
 
-  return (
-    <div
-      className={
-        isNextGen
-          ? 'nextgen-lab min-h-screen flex flex-col bg-[#F6F7F9] text-[#0F1F3D]'
-          : 'min-h-screen flex flex-col bg-slate-50 text-slate-900'
+  // Global keyboard shortcuts (Next-Gen Lab only)
+  useEffect(() => {
+    if (!isNextGen || showSplash) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName ?? '';
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
       }
-    >
+      if (e.key === 'Escape') {
+        if (paletteOpen) setPaletteOpen(false);
+        else if (shortcutsOpen) setShortcutsOpen(false);
+        else if (explorerModal) setExplorerModal(null);
+        else if (aiDrawerOpen) setAiDrawerOpen(false);
+        return;
+      }
+      if (typing) return;
+
+      if (e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      } else if (e.key.toLowerCase() === 't') {
+        handleToggleNgTheme();
+      } else if (e.key.toLowerCase() === 'b' && ngWorkspace === 'explorer') {
+        setSidebarOpen((v) => !v);
+      } else if (e.key.toLowerCase() === 'v' && ngWorkspace === 'explorer') {
+        setDiagramExpanded((v) => !v);
+      } else if (e.key === ' ' && ngWorkspace === 'explorer') {
+        e.preventDefault();
+        handleTogglePlay();
+      } else if (e.key === 'ArrowRight' && ngWorkspace === 'explorer') {
+        handleStepForward();
+      } else if (e.key === 'ArrowLeft' && ngWorkspace === 'explorer') {
+        handleStepBack();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    aiDrawerOpen,
+    explorerModal,
+    handleStepBack,
+    handleStepForward,
+    handleToggleNgTheme,
+    handleTogglePlay,
+    isNextGen,
+    ngWorkspace,
+    paletteOpen,
+    shortcutsOpen,
+    showSplash,
+  ]);
+
+  if (isNextGen) {
+    return (
+      <div
+        data-theme={ngTheme}
+        className="nextgen-lab min-h-screen flex flex-col bg-[var(--np-bg)] text-[var(--np-text)]"
+      >
+        {showSplash && <NextGenSplash onDone={() => setShowSplash(false)} />}
+
+        <NextGenHeader
+          workspace={ngWorkspace}
+          onWorkspaceChange={setNgWorkspace}
+          protocol={result.config.protocol}
+          theme={ngTheme}
+          onToggleTheme={handleToggleNgTheme}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen((v) => !v)}
+          diagramExpanded={diagramExpanded}
+          onToggleDiagramExpand={() => setDiagramExpanded((v) => !v)}
+          onOpenAiGuide={() => setAiDrawerOpen(true)}
+          onSwitchToClassic={handleToggleUiMode}
+          onSelectProtocol={(protocol) => handleConfigChange({ protocol })}
+          onApplyPreset={handleApplyPreset}
+          onOpenExplorerView={(view) => {
+            if (view === 'network' || view === 'sequence') {
+              setExplorerModal(null);
+              setDiagramView(view);
+            } else {
+              setExplorerModal(view);
+            }
+          }}
+          onPlaceLabDevice={(label) => {
+            const model = LAB_SHORTCUT_TO_MODEL[label];
+            if (model) setPendingLabModel(model);
+          }}
+          shortcutsOpen={shortcutsOpen}
+          onToggleShortcuts={setShortcutsOpen}
+          paletteOpen={paletteOpen}
+          onTogglePalette={setPaletteOpen}
+        />
+
+        {ngWorkspace === 'explorer' ? (
+          <ProtocolExplorer
+            config={config}
+            errors={errors}
+            activePreset={activePreset}
+            result={result}
+            snapshot={currentSnapshot}
+            savedRuns={savedRuns}
+            isLoadingRuns={isLoadingRuns}
+            currentTimeMs={currentTimeMs}
+            totalTimeMs={totalTimeMs}
+            currentEventIndex={currentEventIndex}
+            isPlaying={isPlaying}
+            speed={speed}
+            selectedFlight={selectedFlight}
+            selectedFlightId={selectedFlightId}
+            saveState={saveState}
+            theme={ngTheme}
+            sidebarOpen={sidebarOpen}
+            diagramExpanded={diagramExpanded}
+            diagramView={diagramView}
+            modalView={explorerModal}
+            onDiagramViewChange={setDiagramView}
+            onModalViewChange={setExplorerModal}
+            onConfigChange={handleConfigChange}
+            onApplyPreset={handleApplyPreset}
+            onSelectFlight={(f) => setSelectedFlightId(f.id)}
+            onSelectEvent={(idx, evt) => {
+              setIsPlaying(false);
+              setCurrentTimeMs(evt.simTimeMs);
+              if (evt.flightId) setSelectedFlightId(evt.flightId);
+              else setSelectedFlightId(null);
+              void idx;
+            }}
+            onJumpToTime={(t) => {
+              setIsPlaying(false);
+              setCurrentTimeMs(t);
+            }}
+            onTogglePlay={handleTogglePlay}
+            onStepBack={handleStepBack}
+            onStepForward={handleStepForward}
+            onReset={handleReset}
+            onSpeedChange={setSpeed}
+            onScrub={(t) => {
+              setIsPlaying(false);
+              setCurrentTimeMs(t);
+            }}
+            onSaveRun={handleSaveRun}
+            onRunBenchmark={handleRunBenchmark}
+            onDeleteRun={handleDeleteRun}
+          />
+        ) : (
+          <LabSimulator
+            pendingPlaceModel={pendingLabModel}
+            onClearPendingPlace={() => setPendingLabModel(null)}
+            onLaunchExplorer={() => setNgWorkspace('explorer')}
+          />
+        )}
+
+        <AiTutorialGuide
+          isOpen={aiDrawerOpen}
+          onClose={() => setAiDrawerOpen(false)}
+          onOpen={() => setAiDrawerOpen(true)}
+          handlers={copilotHandlers}
+        />
+      </div>
+    );
+  }
+
+  // Classic / Legacy Mode (100% preserved)
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -410,19 +607,10 @@ export default function App() {
         deliveryStatus={result.metrics.deliveryStatus}
         uiMode={uiMode}
         onToggleUiMode={handleToggleUiMode}
-        onOpenAiGuide={isNextGen ? () => setAiDrawerOpen(true) : undefined}
-        onOpenMobileConfig={isNextGen ? () => setMobileConfigOpen(true) : undefined}
       />
 
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        {/* Desktop Sidebar (always visible on lg+ in Next-Gen; normal stacked in Classic) */}
-        <div
-          className={
-            isNextGen
-              ? 'hidden lg:block lg:w-[320px] xl:w-[340px] shrink-0 lg:h-[calc(100vh-100px)] lg:sticky lg:top-[100px]'
-              : 'w-full lg:w-[320px] xl:w-[340px] shrink-0 lg:h-[calc(100vh-100px)] lg:sticky lg:top-[100px]'
-          }
-        >
+        <div className="w-full lg:w-[320px] xl:w-[340px] shrink-0 lg:h-[calc(100vh-100px)] lg:sticky lg:top-[100px]">
           <ConfigPanel
             config={config}
             errors={errors}
@@ -433,153 +621,55 @@ export default function App() {
           />
         </div>
 
-        {/* Next-Gen Mobile/Tablet Parameters Drawer (< 1024px) */}
-        {isNextGen && mobileConfigOpen && (
-          <>
-            <div
-              className="fixed inset-0 z-40 bg-[#0F1F3D]/40 lg:hidden"
-              onClick={() => setMobileConfigOpen(false)}
-              aria-hidden="true"
-            />
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Simulation Setup Parameters"
-              className="fixed inset-y-0 left-0 z-50 w-full max-w-[340px] bg-white lg:hidden flex flex-col"
-            >
-              <ConfigPanel
-                config={config}
-                errors={errors}
-                activePreset={activePreset}
-                onChange={handleConfigChange}
-                onApplyPreset={handleApplyPreset}
-                uiMode="nextgen"
-                onCloseDrawer={() => setMobileConfigOpen(false)}
-              />
-            </div>
-          </>
-        )}
-
-        {/* Main Workspace */}
         <main className="flex-1 min-w-0 p-4 lg:p-5 space-y-4">
           {activeTab === 'SIMULATOR' && (
             <>
-              {isNextGen ? (
-                <>
-                  {/* Next-Gen Order: LivePacketTransit centerpiece first -> Playback -> Telemetry -> Ladder + Inspector */}
-                  <LivePacketTransit
-                    result={result}
+              <PlaybackControls
+                isPlaying={isPlaying}
+                speed={speed}
+                currentTimeMs={currentTimeMs}
+                totalTimeMs={totalTimeMs}
+                currentEventIndex={currentEventIndex}
+                totalEvents={result.events.length}
+                narration={currentSnapshot?.narration ?? ''}
+                saveState={saveState}
+                onTogglePlay={handleTogglePlay}
+                onStepBack={handleStepBack}
+                onStepForward={handleStepForward}
+                onReset={handleReset}
+                onSpeedChange={setSpeed}
+                onScrub={(t) => {
+                  setIsPlaying(false);
+                  setCurrentTimeMs(t);
+                }}
+                onSaveRun={handleSaveRun}
+              />
+
+              <TelemetryStrip
+                protocol={result.config.protocol}
+                totalSegments={result.segments.length}
+                snapshot={currentSnapshot}
+                metrics={result.metrics}
+              />
+
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                <div className="xl:col-span-8 min-w-0">
+                  <PacketLadder
+                    flights={result.flights}
+                    events={result.events}
                     currentTimeMs={currentTimeMs}
                     totalTimeMs={totalTimeMs}
-                    snapshot={currentSnapshot}
-                    isPlaying={isPlaying}
                     selectedFlightId={selectedFlightId}
                     onSelectFlight={(f) => setSelectedFlightId(f.id)}
-                    onPlayFromStart={handlePlayFromStart}
                   />
-
-                  <PlaybackControls
-                    isPlaying={isPlaying}
-                    speed={speed}
-                    currentTimeMs={currentTimeMs}
-                    totalTimeMs={totalTimeMs}
-                    currentEventIndex={currentEventIndex}
-                    totalEvents={result.events.length}
-                    narration={currentSnapshot?.narration ?? ''}
-                    saveState={saveState}
-                    onTogglePlay={handleTogglePlay}
-                    onStepBack={handleStepBack}
-                    onStepForward={handleStepForward}
-                    onReset={handleReset}
-                    onSpeedChange={setSpeed}
-                    onScrub={(t) => {
-                      setIsPlaying(false);
-                      setCurrentTimeMs(t);
-                    }}
-                    onSaveRun={handleSaveRun}
-                    uiMode="nextgen"
+                </div>
+                <div className="xl:col-span-4 min-w-0 xl:sticky xl:top-[116px]">
+                  <HeaderInspector
+                    flight={selectedFlight}
+                    onClose={() => setSelectedFlightId(null)}
                   />
-
-                  <TelemetryStrip
-                    protocol={result.config.protocol}
-                    totalSegments={result.segments.length}
-                    snapshot={currentSnapshot}
-                    metrics={result.metrics}
-                    uiMode="nextgen"
-                  />
-
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-                    <div className="xl:col-span-8 min-w-0">
-                      <PacketLadder
-                        flights={result.flights}
-                        events={result.events}
-                        currentTimeMs={currentTimeMs}
-                        totalTimeMs={totalTimeMs}
-                        selectedFlightId={selectedFlightId}
-                        onSelectFlight={(f) => setSelectedFlightId(f.id)}
-                        uiMode="nextgen"
-                      />
-                    </div>
-                    <div className="xl:col-span-4 min-w-0 xl:sticky xl:top-[116px]">
-                      <HeaderInspector
-                        flight={selectedFlight}
-                        onClose={() => setSelectedFlightId(null)}
-                        uiMode="nextgen"
-                      />
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {/* Classic Mode Order (100% preserved) */}
-                  <PlaybackControls
-                    isPlaying={isPlaying}
-                    speed={speed}
-                    currentTimeMs={currentTimeMs}
-                    totalTimeMs={totalTimeMs}
-                    currentEventIndex={currentEventIndex}
-                    totalEvents={result.events.length}
-                    narration={currentSnapshot?.narration ?? ''}
-                    saveState={saveState}
-                    onTogglePlay={handleTogglePlay}
-                    onStepBack={handleStepBack}
-                    onStepForward={handleStepForward}
-                    onReset={handleReset}
-                    onSpeedChange={setSpeed}
-                    onScrub={(t) => {
-                      setIsPlaying(false);
-                      setCurrentTimeMs(t);
-                    }}
-                    onSaveRun={handleSaveRun}
-                  />
-
-                  <TelemetryStrip
-                    protocol={result.config.protocol}
-                    totalSegments={result.segments.length}
-                    snapshot={currentSnapshot}
-                    metrics={result.metrics}
-                  />
-
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-                    <div className="xl:col-span-8 min-w-0">
-                      <PacketLadder
-                        flights={result.flights}
-                        events={result.events}
-                        currentTimeMs={currentTimeMs}
-                        totalTimeMs={totalTimeMs}
-                        selectedFlightId={selectedFlightId}
-                        onSelectFlight={(f) => setSelectedFlightId(f.id)}
-                      />
-                    </div>
-                    <div className="xl:col-span-4 min-w-0 xl:sticky xl:top-[116px]">
-                      <HeaderInspector
-                        flight={selectedFlight}
-                        onClose={() => setSelectedFlightId(null)}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
+                </div>
+              </div>
             </>
           )}
 
@@ -608,15 +698,6 @@ export default function App() {
           {activeTab === 'SEGMENTATION' && <SegmentationView result={result} uiMode={uiMode} />}
         </main>
       </div>
-
-      {isNextGen && (
-        <AiTutorialGuide
-          isOpen={aiDrawerOpen}
-          onClose={() => setAiDrawerOpen(false)}
-          onOpen={() => setAiDrawerOpen(true)}
-          handlers={copilotHandlers}
-        />
-      )}
     </div>
   );
 }
